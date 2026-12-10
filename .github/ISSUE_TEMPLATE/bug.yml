@@ -1,0 +1,18 @@
+name: Bug
+description: Something is broken. /implement #N reproduces it with a failing test first.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: "What you saw (screenshot welcome)" }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: What should happen }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce, placeholder: "1. Open …\n2. Tap …" }
+  - type: input
+    id: device
+    attributes: { label: Device / browser, placeholder: "Pixel 8, Chrome, installed PWA" }

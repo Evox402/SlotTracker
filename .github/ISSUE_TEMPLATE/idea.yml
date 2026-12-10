@@ -1,0 +1,7 @@
+name: Idea
+description: A quick note for later. Turn it into tickets with /feature.
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: Idea }
+    validations: { required: true }
