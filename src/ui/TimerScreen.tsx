@@ -31,7 +31,7 @@ export function TimerScreen({
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-app flex-col items-center gap-stack px-page pt-8 pb-6">
+    <main className="mx-auto flex max-w-app flex-col items-center gap-stack px-page pt-8 pb-6">
       <div className="flex w-full items-center justify-between">
         <button type="button" onClick={onBack} className="min-h-target font-semibold">
           {t.back}

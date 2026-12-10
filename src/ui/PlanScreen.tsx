@@ -51,7 +51,7 @@ export function PlanScreen({
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-app flex-col gap-stack px-page pt-8 pb-6">
+    <main className="mx-auto flex max-w-app flex-col gap-stack px-page pt-8 pb-6">
       <div>
         <button type="button" onClick={onBack} className="min-h-target font-semibold">
           {t.back}

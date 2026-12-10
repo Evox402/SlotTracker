@@ -85,9 +85,10 @@ export function canDeleteCategory(input: {
   now: Date;
 }): Check {
   const slots = thisWeek(input.slots, input.now);
+  // The category of a running slot is never deletable, whichever week the slot was started in.
   const running = input.slots.some((s) => s.status === 'running' && s.categoryId === input.categoryId);
-  const locked = slots.length > 0 || running;
-  if (locked && (running || openFor(input.plan, slots, input.categoryId) > 0)) {
+  const locked = slots.length > 0;
+  if (running || (locked && openFor(input.plan, slots, input.categoryId) > 0)) {
     return { ok: false, reason: REASONS.hasOpenSlots };
   }
   return { ok: true };
@@ -102,6 +103,23 @@ export function timerState(
   const diffMs = endMs - now.getTime();
   if (diffMs > 0) return { remainingSec: Math.ceil(diffMs / 1000), overtime: false, overtimeSec: 0 };
   return { remainingSec: 0, overtime: true, overtimeSec: Math.max(0, Math.floor(-diffMs / 1000)) };
+}
+
+export interface AlertState {
+  /** The slot was seen with time left, so reaching zero now is a live event, not a reopen. */
+  armed: boolean;
+  fired: boolean;
+}
+
+/** Fire "time's up" once per slot, only if its end was reached while watching (ADR 0002). */
+export function alertStep(
+  state: AlertState,
+  slot: Pick<SlotRecord, 'startedAt' | 'lengthMin'>,
+  now: Date,
+): { state: AlertState; fire: boolean } {
+  if (!timerState(slot, now).overtime) return { state: { ...state, armed: true }, fire: false };
+  const fire = state.armed && !state.fired;
+  return { state: fire ? { ...state, fired: true } : state, fire };
 }
 
 /** Length change while running: by `deltaMin`, kept within 15..240. */
@@ -151,7 +169,7 @@ export function weekView(input: {
     done,
     left: tiles.reduce((sum, t) => sum + t.open, 0),
     daysLeft: daysLeft(now),
-    locked: slots.length > 0 || !!runningOf(input.slots),
+    locked: slots.length > 0,
     tiles,
     doneChips,
     running: runningOf(input.slots),

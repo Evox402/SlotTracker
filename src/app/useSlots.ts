@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { canDeleteCategory, canStart, timerState, weekView, type WeekView } from '../domain/rules';
+import { alertStep, canDeleteCategory, canStart, weekView, type AlertState, type WeekView } from '../domain/rules';
 import type { SlotRecord } from '../domain/types';
 import { timeUp } from './alert';
 import { now } from './clock';
@@ -50,26 +50,17 @@ export function useNow(active: boolean): Date {
 /** Fires `alert.timeUp` once per slot when its time runs out while the app is open. */
 export function useTimeUpAlert(slot: SlotRecord | undefined): void {
   const current = useNow(!!slot);
-  const seenRunning = useRef(new Set<string>());
-  const fired = useRef(new Set<string>());
+  const states = useRef(new Map<string, AlertState>());
   useEffect(() => {
     if (!slot) return;
-    const { overtime } = timerState(slot, current);
-    if (!overtime) seenRunning.current.add(slot.id);
-    else if (seenRunning.current.has(slot.id) && !fired.current.has(slot.id)) {
-      fired.current.add(slot.id);
-      timeUp();
-    }
+    const step = alertStep(states.current.get(slot.id) ?? { armed: false, fired: false }, slot, current);
+    states.current.set(slot.id, step.state);
+    if (step.fire) timeUp();
   }, [slot, current]);
 }
 
-async function weekData() {
-  const [data, categories] = [await loadWeekData(), await store.categories.list()];
-  return { ...data, categories };
-}
-
 export async function startSlot(categoryId: string): Promise<void> {
-  const { plan, slots } = await weekData();
+  const { plan, slots } = await loadWeekData();
   const check = canStart({ plan, slots, categoryId, now: now() });
   if (!check.ok) throw new RefusedError(check.reason);
   const { defaultLengthMin } = await store.settings.get();
@@ -81,7 +72,7 @@ export const cancelSlot = (id: string) => store.slots.cancel(id);
 export const adjustSlotLength = (id: string, deltaMin: number) => store.slots.adjustLength(id, deltaMin);
 
 export async function deleteCategory(id: string): Promise<void> {
-  const { plan, slots } = await weekData();
+  const { plan, slots } = await loadWeekData();
   const check = canDeleteCategory({ plan, slots, categoryId: id, now: now() });
   if (!check.ok) throw new RefusedError(check.reason);
   await store.categories.remove(id);

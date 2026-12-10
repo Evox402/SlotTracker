@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { startSlot, useNow, useWeekView } from '../app/useSlots';
+import { primeAlert } from '../app/alert';
+import { RefusedError, startSlot, useNow, useWeekView } from '../app/useSlots';
 import { timerState, type WeekView } from '../domain/rules';
 import type { Category, SlotRecord } from '../store/store';
 import { strings } from '../strings';
@@ -46,7 +47,9 @@ function RunningBar({ slot, category, onOpen }: { slot: SlotRecord; category: Ca
       style={{ background: category ? colorVar[category.color] : undefined }}
       className="flex min-h-primary items-center justify-between gap-3 rounded-card px-5 text-lg font-extrabold text-white"
     >
-      <span>{t.running(category?.name ?? '')}</span>
+      <span>
+        {t.running(category?.name ?? '')}
+      </span>
       <span className="tabular-nums">{overtime ? `+${mmss(overtimeSec)}` : mmss(remainingSec)}</span>
     </button>
   );
@@ -69,7 +72,10 @@ export function WeekScreen({
 
   function start(categoryId: string) {
     setError(undefined);
-    startSlot(categoryId).then(onOpenTimer, () => setError(t.startFailed));
+    primeAlert();
+    startSlot(categoryId).then(onOpenTimer, (e: unknown) =>
+      setError(e instanceof RefusedError ? e.message : t.startFailed),
+    );
   }
 
   const runningCategory = categories.find((c) => c.id === view.running?.categoryId);
@@ -112,19 +118,26 @@ export function WeekScreen({
                 <h2 className="font-extrabold">{view.tiles.length === 1 ? t.onlyOne : t.whatNow}</h2>
                 <ul aria-label={t.tilesLabel} className="flex flex-col gap-2">
                   {view.tiles.map(({ category, open }) => (
-                    <li key={category.id}>
+                    <li
+                      key={category.id}
+                      className={`relative flex flex-col gap-1 rounded-card p-5 text-white ${dotColor[category.color]}`}
+                    >
+                      {/* The button's ::after covers the whole tile, so the items stay outside its accessible name. */}
                       <button
                         type="button"
+                        aria-label={t.tileName(category.name, open)}
+                        aria-describedby={category.items.length > 0 ? `items-${category.id}` : undefined}
                         onClick={() => start(category.id)}
-                        className={`flex w-full flex-col gap-1 rounded-card p-5 text-left text-white ${dotColor[category.color]}`}
+                        className="flex w-full items-baseline justify-between gap-2 text-left after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ink"
                       >
-                        <span className="flex items-baseline justify-between gap-2">
-                          <span className="text-tile font-extrabold">{category.name}</span>
-                          <span className="shrink-0 font-bold">{t.tileLeft(open)}</span>
-                        </span>
-                        {category.items.length > 0 && <span className="text-small">{category.items.join(' · ')}</span>}
-                        <span className="sr-only">{t.startSlot}</span>
+                        <span className="text-tile font-extrabold">{category.name}</span>{' '}
+                        <span className="shrink-0 font-bold">{t.tileLeft(open)}</span>
                       </button>
+                      {category.items.length > 0 && (
+                        <p id={`items-${category.id}`} className="text-small">
+                          {category.items.join(' · ')}
+                        </p>
+                      )}
                     </li>
                   ))}
                 </ul>

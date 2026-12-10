@@ -62,18 +62,18 @@ function ShellTabs({
   const weekStart = currentWeek();
   const { loading, plan } = usePlan(weekStart);
   const view = useWeekView();
+  let content: React.ReactNode;
   if (running && timerOpen) {
-    return (
+    content = (
       <TimerScreen
         slot={running}
         category={categories.find((c) => c.id === running.categoryId)}
         onBack={() => setTimerOpen(false)}
       />
     );
-  }
-  if (planning) {
+  } else if (planning) {
     if (loading || !view) return null;
-    return (
+    content = (
       <PlanScreen
         weekStart={weekStart}
         categories={categories}
@@ -84,10 +84,9 @@ function ShellTabs({
         onSaved={() => setPlanning(false)}
       />
     );
-  }
-  return (
-    <div className="mx-auto flex min-h-dvh max-w-app flex-col">
-      <main className="flex-1 px-page pt-8 pb-6">
+  } else {
+    content = (
+      <main className="px-page pt-8 pb-6">
         {tab === 'week' && (
           <WeekScreen
             categories={categories}
@@ -103,14 +102,26 @@ function ShellTabs({
         )}
         {tab === 'settings' && <SettingsScreen />}
       </main>
+    );
+  }
+  // Timer and Plan are pushed within the Week tab and keep the tab bar (DESIGN.md Navigation).
+  const pushed = (running && timerOpen) || planning;
+  const active = pushed ? 'week' : tab;
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-app flex-col">
+      <div className="flex-1">{content}</div>
       <nav aria-label={strings.tabs.label} className="sticky bottom-0 flex border-t border-line bg-card">
         {TABS.map((t) => (
           <button
             key={t}
             type="button"
-            aria-current={tab === t ? 'page' : undefined}
-            onClick={() => setTab(t)}
-            className={`min-h-tab flex-1 text-small ${tab === t ? 'font-extrabold text-ink' : 'text-muted'}`}
+            aria-current={active === t ? 'page' : undefined}
+            onClick={() => {
+              setTab(t);
+              setPlanning(false);
+              setTimerOpen(false);
+            }}
+            className={`min-h-tab flex-1 text-small ${active === t ? 'font-extrabold text-ink' : 'text-muted'}`}
           >
             {strings.tabs[t]}
           </button>

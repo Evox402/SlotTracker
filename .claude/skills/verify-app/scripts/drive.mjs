@@ -130,7 +130,7 @@ const flows = {
     await more('Coding').click({ clickCount: 2 });
     await page.getByRole('button', { name: 'Plan 5 slots' }).click();
     await page.getByText('5 slots left, 4 days to go').waitFor();
-    const tile = (n) => page.getByRole('button', { name: new RegExp(`^${n}\\s*\\d+ left`) });
+    const tile = (n) => page.getByRole("button", { name: new RegExp(`^${n}, \\d+ left, start slot$`) });
     const done = () => page.getByRole('button', { name: 'Done', exact: true }).click();
     await shot('ac0-home');
     await tile('Games').click();

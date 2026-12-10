@@ -1,7 +1,7 @@
 # Do a slot
 
 ## What it is
-Home tiles are buttons ("Games 2 left ... Start slot"). One tap starts a slot of the default length (60 min) and opens
+Home tiles are buttons named "Games, 2 left, start slot". One tap starts a slot of the default length (60 min) and opens
 the Timer: category name badge in its colour, ring + mm:ss countdown, items as chips, "15 minutes less/more" (15..240),
 "Done", "Cancel · give slot back". "← Week" returns home, where a "<Category> running" bar (with the time) replaces the
 tiles and opens the timer again. At 0 while the app is open `alert.timeUp` fires once (vibrate + beep) and the timer

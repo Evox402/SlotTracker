@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canDeleteCategory, canStart, clampLength, stepAllocation, timerState, weekView } from './rules';
+import { alertStep, canDeleteCategory, canStart, clampLength, stepAllocation, timerState, weekView } from './rules';
 import type { Category, SlotRecord, WeekPlan } from './types';
 
 const cat = (id: string, order: number): Category => ({
@@ -148,6 +148,13 @@ describe('weekView with slots', () => {
     const r = { ...running('read', '2026-05-27T10:00:00'), weekStart: '2026-05-25' };
     expect(weekView({ plan: p, slots: [r], categories, now: thursday }).running).toEqual(r);
   });
+  it('does not lock this week for a slot started last week and still running', () => {
+    const r = { ...running('read', '2026-05-31T23:30:00'), weekStart: '2026-05-25' };
+    const monday = new Date(2026, 5, 1, 8, 0);
+    const v = weekView({ plan: undefined, slots: [r], categories, now: monday });
+    expect(v.locked).toBe(false);
+    expect(v.running).toEqual(r);
+  });
   it('puts a dot on the local day of endedAt, in the category colour order', () => {
     const slots = [doneAt('read', '2026-06-03T21:00:00'), doneAt('run', '2026-06-04T09:00:00'), doneAt('read', '2026-06-04T09:30:00')];
     const v = weekView({ plan: p, slots, categories, now: thursday });
@@ -206,8 +213,40 @@ describe('canDeleteCategory', () => {
     expect(canDeleteCategory({ ...base, slots: [slot('run', 'done')], categoryId: 'run' })).toEqual({ ok: true });
     expect(canDeleteCategory({ ...base, slots: [slot('run', 'done')], categoryId: 'code' })).toEqual({ ok: true });
   });
+  it('does not lock deletion of other categories for a slot started last week', () => {
+    const r = { ...running('run', '2026-05-31T23:30:00'), weekStart: '2026-05-25' };
+    const monday = new Date(2026, 5, 1, 8, 0);
+    expect(canDeleteCategory({ ...base, now: monday, slots: [r], categoryId: 'read' })).toEqual({ ok: true });
+  });
   it('refuses the category of the running slot', () => {
     const slots = [running('run', '2026-06-04T10:00:00')];
     expect(canDeleteCategory({ ...base, slots, categoryId: 'run' })).toMatchObject({ ok: false });
+  });
+});
+
+describe('alertStep (fire time-up once)', () => {
+  const s = { startedAt: '2026-06-04T10:00:00', lengthMin: 60 };
+  const before = new Date(2026, 5, 4, 10, 59);
+  const after = new Date(2026, 5, 4, 11, 0, 1);
+  const fresh = { armed: false, fired: false };
+
+  it('fires when the time runs out while the slot was seen running', () => {
+    const seen = alertStep(fresh, s, before).state;
+    expect(alertStep(seen, s, after).fire).toBe(true);
+  });
+  it('does not fire when the app is reopened already overtime', () => {
+    expect(alertStep(fresh, s, after).fire).toBe(false);
+  });
+  it('does not fire a second time on later ticks', () => {
+    const seen = alertStep(fresh, s, before).state;
+    const fired = alertStep(seen, s, after).state;
+    expect(alertStep(fired, s, new Date(2026, 5, 4, 11, 0, 5)).fire).toBe(false);
+  });
+  it('does not fire again when +15 min is added after the alert', () => {
+    const seen = alertStep(fresh, s, before).state;
+    const fired = alertStep(seen, s, after).state;
+    const extended = { ...s, lengthMin: 75 };
+    const running = alertStep(fired, extended, after).state;
+    expect(alertStep(running, extended, new Date(2026, 5, 4, 11, 15, 1)).fire).toBe(false);
   });
 });

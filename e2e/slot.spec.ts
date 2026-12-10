@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { addCategory, THURSDAY } from './helpers';
 
-const tile = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name}\\s*\\d+ left`) });
+const tile = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name}, \\d+ left, start slot$`) });
 const nav = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name });
 
 /** Games 2 / Reading 1 / Coding 2 on a Thursday; Games has items. */
@@ -36,13 +36,14 @@ test('start, adjust, reload mid-slot, overtime alert, done, cancel', async ({ pa
   await expect(page.getByText('Games', { exact: true })).toBeVisible();
   await expect(page.getByText(/^(60:00|59:5\d)$/)).toBeVisible();
   await expect(page.getByText('Forza')).toBeVisible();
+  await expect(nav(page, 'Week')).toBeVisible();
   await expect(page.getByText('60 min slot')).toBeVisible();
 
   await page.getByRole('button', { name: '15 minutes more' }).click();
   await expect(page.getByText('75 min slot')).toBeVisible();
   await page.getByRole('button', { name: '15 minutes less' }).click({ clickCount: 2 });
   await expect(page.getByText('45 min slot')).toBeVisible();
-  await page.getByRole('button', { name: '15 minutes more' }).click({ clickCount: 1 });
+  await page.getByRole('button', { name: '15 minutes more' }).click();
   await expect(page.getByText('60 min slot')).toBeVisible();
 
   // running bar on Week, nothing else can be started
