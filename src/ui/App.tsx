@@ -8,7 +8,7 @@ function Routes() {
   const categories = useCategories();
   const settings = useSettings();
   if (!categories || !settings) return null;
-  return settings.setupDone ? <Shell categories={categories} /> : <SetupScreen categories={categories} />;
+  return settings.setupDone ? <Shell categories={categories} settings={settings} /> : <SetupScreen categories={categories} settings={settings} />;
 }
 
 export function App() {

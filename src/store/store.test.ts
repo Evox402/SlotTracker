@@ -51,6 +51,96 @@ describe('store categories', () => {
   });
 });
 
+describe('store categories: colours, rename, items, delete', () => {
+  it('adds a category with a chosen colour', async () => {
+    const store = createStore(dbName);
+    const c = await store.categories.add('Reading', 'purple');
+    expect(c.color).toBe('purple');
+  });
+
+  it('refuses a colour that another category already uses', async () => {
+    const store = createStore(dbName);
+    await store.categories.add('Reading', 'purple');
+    await expect(store.categories.add('Running', 'purple')).rejects.toThrow('Colour already used');
+  });
+
+  it('renames a category and keeps it after reopening', async () => {
+    const first = createStore(dbName);
+    const c = await first.categories.add('Reading');
+    await first.categories.rename(c.id, '  Books ');
+    first.close();
+    const reopened = createStore(dbName);
+    expect((await reopened.categories.list())[0].name).toBe('Books');
+  });
+
+  it('rejects renaming to an empty name', async () => {
+    const store = createStore(dbName);
+    const c = await store.categories.add('Reading');
+    await expect(store.categories.rename(c.id, ' ')).rejects.toThrow('A category needs a name');
+  });
+
+  it('adds, renames and removes items', async () => {
+    const store = createStore(dbName);
+    const c = await store.categories.add('Reading');
+    await store.categories.addItem(c.id, 'Dune');
+    await store.categories.addItem(c.id, 'Emma');
+    await store.categories.renameItem(c.id, 0, 'Dune Messiah');
+    await store.categories.removeItem(c.id, 1);
+    expect((await store.categories.list())[0].items).toEqual(['Dune Messiah']);
+  });
+
+  it('refuses a 6th item and an empty item', async () => {
+    const store = createStore(dbName);
+    const c = await store.categories.add('Reading');
+    for (const i of ['a', 'b', 'c', 'd', 'e']) await store.categories.addItem(c.id, i);
+    await expect(store.categories.addItem(c.id, 'f')).rejects.toThrow('At most 5 items');
+    const d = await store.categories.add('Running');
+    await expect(store.categories.addItem(d.id, '  ')).rejects.toThrow('An item needs a name');
+  });
+
+  it('removing a category hides it from the list and frees its colour and slot count', async () => {
+    const store = createStore(dbName);
+    const c = await store.categories.add('Reading', 'teal');
+    await store.categories.remove(c.id);
+    expect(await store.categories.list()).toEqual([]);
+    await expect(store.categories.add('Again', 'teal')).resolves.toMatchObject({ color: 'teal' });
+  });
+
+  it('allows a new category after deleting one at the maximum of 6', async () => {
+    const store = createStore(dbName);
+    const made = [];
+    for (const n of ['a', 'b', 'c', 'd', 'e', 'f']) made.push(await store.categories.add(n));
+    await store.categories.remove(made[0].id);
+    await expect(store.categories.add('g')).resolves.toBeDefined();
+  });
+});
+
+describe('store plans', () => {
+  it('returns undefined for a week without a plan', async () => {
+    const store = createStore(dbName);
+    expect(await store.plans.get('2026-06-01')).toBeUndefined();
+  });
+
+  it('saves a plan and reads it back after reopening', async () => {
+    const first = createStore(dbName);
+    await first.plans.put({ weekStart: '2026-06-01', allocations: { a: 2, b: 1 }, bonus: {} });
+    first.close();
+    const reopened = createStore(dbName);
+    expect(await reopened.plans.get('2026-06-01')).toEqual({
+      weekStart: '2026-06-01',
+      allocations: { a: 2, b: 1 },
+      bonus: {},
+    });
+  });
+
+  it('replaces the plan of the same week', async () => {
+    const store = createStore(dbName);
+    await store.plans.put({ weekStart: '2026-06-01', allocations: { a: 2 }, bonus: {} });
+    await store.plans.put({ weekStart: '2026-06-01', allocations: { a: 1 }, bonus: {} });
+    expect((await store.plans.get('2026-06-01'))?.allocations).toEqual({ a: 1 });
+  });
+});
+
 describe('store settings', () => {
   it('defaults to setup not done, 60 min slots and 3 per category', async () => {
     const store = createStore(dbName);

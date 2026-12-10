@@ -6,3 +6,4 @@ With the tests, this map is the living spec. Update it in every ticket that chan
 | Feature | File | Flows |
 |---|---|---|
 | First run: create categories, app shell, storage, offline/PWA | [first-run.md](first-run.md) | `first-run`, `shell`, `offline` |
+| Categories, plan the week, week home (pace card, tiles) | [plan-week.md](plan-week.md) | `plan` |

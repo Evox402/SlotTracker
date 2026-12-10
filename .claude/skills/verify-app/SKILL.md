@@ -34,7 +34,7 @@ Prints `{"ok":true,...}`; on failure lists `problems` and exits 1. Don't drive a
 node .claude/skills/verify-app/scripts/drive.mjs <flow> <mobile|desktop> .agent/<N>/evidence [--scheme light|dark]
 ```
 
-Flows: `first-run`, `shell`, `offline` (see `features/`). `mobile` = 390×844 with touch, `desktop` = 1280×800.
+Flows: `first-run`, `shell`, `offline`, `plan` (see `features/`). `mobile` = 390×844 with touch, `desktop` = 1280×800.
 Each run starts with fresh browser storage, saves screenshots named `<step>-<viewport>-<scheme>.png`, and prints one
 JSON line `{ok, error, consoleErrors, failedRequests, screenshots}`. Exit code 1 means a step failed or the page
 logged console errors / failed requests. Selectors are roles and labels, never coordinates. Add a new flow to the
