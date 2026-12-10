@@ -106,8 +106,8 @@ service worker auto-updates: a new version activates on the next app start. Huma
 repo Settings → Pages → Source: **GitHub Actions**.
 
 ## Design reference
-Direction **E · Pace + Focus**. The prototype files and screenshots are in `docs/design/` (see its README).
-Requirements in the PRD win over the prototype.
+`docs/DESIGN.md` (direction E · Pace + Focus): tokens, screens, states. Prototype source and screenshots are in
+`docs/design/`. Requirements in the PRD win over the prototype. Screens map to `ui`: Setup, Week, Timer, Plan, Categories, Settings.
 
 ## Decisions
 - [ADR 0001: Derive lock, expiry and pace from slot records](adr/0001-derived-week-state.md)
