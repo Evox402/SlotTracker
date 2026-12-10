@@ -41,7 +41,7 @@ Iterate until the user approves both. A feature that fits in one context window 
 2. **Design sub-issue**, if the feature adds or changes screens: title `Design: <feature>`, label
    `design` (not `ready-for-agent`, so `/implement` never picks it), body = the UX requirements from the
    interview. Every UI ticket of the feature is blocked by it. It's done with `/design #N`, which updates
-   `docs/DESIGN.md`, the prototype and the screenshots, and closes it via its PR.
+   `docs/DESIGN.md`, the design source and the screenshots, and closes it via its PR.
 3. Tickets in dependency order, using the standard template in
    `.claude/skills/scaffold/references/ticket-template.md`, labelled `ready-for-agent`, with
    `**Spec:** #<parent>` in place of a SPEC section. Then `scripts/tracker.sh sub-issue <parent> <n>` and

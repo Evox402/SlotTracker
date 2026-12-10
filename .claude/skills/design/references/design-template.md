@@ -1,36 +1,42 @@
 # DESIGN: <Project name>
 
-> The agreed UI. The prototype in `docs/design/prototype/` is the visual reference; this file is the
-> contract the validator checks screenshots against. Features update it via `/design #N`.
+> The agreed UI and the contract the validator checks against. Features update it via `/design #N`.
 
 ## Direction
 <2–3 sentences: the look and feel and why it fits the users. Rejected directions, one line each with why.>
 
+## Source & viewports
+- **Design source:** `docs/design/source/` (<claude.ai Design canvas files | self-contained HTML>)
+- **Live design:** <canvas or artifact link> — open it with the `artifact-emulator` skill to click through
+  a flow, if this session has it. The screenshots below are the reference either way.
+- **Viewports:** <mobile 390×844 | mobile 390×844 + desktop 1280×800 | desktop 1280×800>. Screenshots,
+  e2e tests and the validator use exactly these.
+
 ## Tokens
-Same names and values as the prototype's `:root` block. Ticket #1 ports these into the app theme.
+Exact values from the source. Ticket #1 ports these into the app theme under these names.
 
-| Token | Value | Used for |
-|---|---|---|
-| `--color-bg` | `#…` | page background |
-| `--color-primary` | `#…` | main action |
-| `--font-size-body` | `16px` | … |
-| `--space-2` | `8px` | … |
-| `--radius` | `…` | … |
+| Token | Value (light) | Value (dark) | Used for |
+|---|---|---|---|
+| `--color-bg` | `#…` | `#…` | page background |
+| `--color-primary` | `#…` | `#…` | main action |
+| `--font-size-body` | `16px` | | … |
+| `--space-2` | `8px` | | … |
+| `--radius` | `…` | | … |
 
-Light/dark: <both / light only / …>. Fonts: <system stack or bundled font>.
+Fonts: <system stack or bundled font>. Drop the dark column if there's no dark mode.
 
 ## Screens
 
 ### <Screen name>
 - **Purpose / stories:** <what the user does here> · PRD stories <1, 3>
-- **Prototype:** `docs/design/prototype/<file>.html`
-- **Layout:** <regions top to bottom; what changes between mobile and desktop>
+- **Source:** `docs/design/source/<file>`
+- **Layout:** <regions top to bottom; what changes between viewports, if there are several>
 - **States:**
 
-  | State | What the user sees | Screenshots |
+  | State | What the user sees | Screenshot |
   |---|---|---|
-  | populated | … | [mobile](design/screens/<screen>-mobile.png) · [desktop](design/screens/<screen>-desktop.png) |
-  | empty | … | … |
+  | populated | … | [mobile](design/screens/<screen>-mobile.png) |
+  | empty | … | [mobile](design/screens/<screen>-empty-mobile.png) |
   | error | … | … |
 
 - **Interactions:** <tap X → Y; swipe; dialogs; animations (duration, what moves); keyboard>

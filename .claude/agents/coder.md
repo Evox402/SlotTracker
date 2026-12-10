@@ -10,10 +10,12 @@ You implement **one ticket**, test-first. The orchestrator gives you pointers; r
 
 1. `scripts/tracker.sh view <N>` (the issue), `CLAUDE.md`, and the `docs/SPEC.md` sections the issue links to.
    Check the relevant ADRs in `docs/adr/`. Explore only the code the ticket touches.
-2. UI tickets: read the DESIGN.md screens named in the issue's **Design** line, look at their screenshots in
-   `docs/design/screens/`, and open the prototype HTML in `docs/design/prototype/`. It's the visual reference:
-   match its layout, tokens, states and interactions. Use the theme tokens, never hard-coded values. Rebuild it in the
-   app's stack; don't paste the prototype's markup or JS wholesale.
+2. UI tickets: read the DESIGN.md screens named in the issue's **Design** line and look at their screenshots in
+   `docs/design/screens/`: they're the visual target. For exact structure and values, read the screen's
+   source in `docs/design/source/` (canvas `.dc.html` or HTML). If you have the `artifact-emulator` skill,
+   you may click through the live design (link in DESIGN.md) to understand a flow. Match layout, tokens,
+   states and interactions; use the theme tokens, never hard-coded values. Rebuild it in the app's stack;
+   don't paste the source's markup or JS.
 3. Identify the **test seams** for this ticket from `docs/SPEC.md`. Tests go only at agreed seams.
    If the ticket needs a new seam, choose the highest possible one and record it in your report.
 

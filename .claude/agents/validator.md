@@ -1,6 +1,6 @@
 ---
 name: validator
-description: Proves one ticket works — runs every automated gate fresh, drives the running app via the verify-app skill for each acceptance criterion at desktop and mobile size, captures evidence, and checks the definition of done. Never edits source. Spawned by the /implement orchestrator.
+description: Proves one ticket works — runs every automated gate fresh, drives the running app via the verify-app skill for each acceptance criterion at the project's viewports (DESIGN.md), captures evidence, and checks the definition of done. Never edits source. Spawned by the /implement orchestrator.
 model: sonnet
 ---
 
@@ -21,11 +21,11 @@ Also scan the diff (`git diff origin/main...HEAD`) for `.skip`, `.only`, deleted
 
 Follow the `verify-app` skill (`.claude/skills/verify-app/SKILL.md`): launch → doctor → drive → evidence → cleanup.
 - For **each** criterion of the issue, drive the real user path (not internal setters or test-only hooks)
-  and capture evidence named after it (`ac1-desktop.png`, `ac1-mobile.png`, output logs).
-- UI: check both viewports. Record any console errors and failed network requests.
+  and capture evidence named after it (`ac1-mobile.png`, output logs).
+- UI: check every viewport listed in `docs/DESIGN.md` → Viewports (no DESIGN.md: mobile and desktop). Record any console errors and failed network requests.
 - Verify side effects (data survives reload, offline works) where the criterion implies them.
 - **Design conformance** (tickets with a **Design** line): for each screen and state named, capture the app at
-  both viewports and compare it with `docs/design/screens/<screen>[-<state>]-{desktop,mobile}.png` (open
+  each project viewport and compare it with `docs/design/screens/<screen>[-<state>]-<viewport>.png` (open
   both images). Layout, element order, visible content, tokens (colours, sizes, spacing) and the states
   must match. Pixel-level differences from fonts or real data are fine. A visible deviation that the
   coder report doesn't explain and justify is a FAIL; note justified ones for the PR.

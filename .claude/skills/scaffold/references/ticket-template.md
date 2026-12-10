@@ -42,13 +42,13 @@ DESIGN.md, so every later screen starts from the agreed look.
 
 ## Acceptance criteria
 - [ ] WHEN the app is opened THEN <first screen> renders with <trivial behaviour> working, and matches
-      its DESIGN.md screenshot in layout and tokens at both viewports.
+      its DESIGN.md screenshot in layout and tokens at every project viewport.
 - [ ] WHEN the theme is inspected THEN every token in DESIGN.md's Tokens table exists in the app theme
       with the same value.
 - [ ] WHEN `npm run check` runs THEN lint, typecheck and unit tests run and pass, with at least one
       real test at the first agreed seam (written test-first).
-- [ ] WHEN `npm run test:e2e` runs THEN a Playwright test drives the trivial behaviour at desktop and
-      mobile viewports and passes.
+- [ ] WHEN `npm run test:e2e` runs THEN a Playwright test drives the trivial behaviour at the
+      viewports in DESIGN.md and passes.
 - [ ] WHEN a PR is opened THEN CI runs check + build + e2e and is green.
 - [ ] WHEN the `verify-app` skill is followed THEN it launches the app, passes its doctor check, drives the
       feature in its feature map, captures screenshots and cleans up (proven by running it once).
@@ -58,7 +58,7 @@ DESIGN.md, so every later screen starts from the agreed look.
 - [ ] CLAUDE.md `## Commands` lists dev, check, build, test:e2e and the verify-app skill.
 
 ## How to verify
-Validator runs all gates fresh, follows verify-app end to end, and attaches desktop + mobile screenshots
+Validator runs all gates fresh, follows verify-app end to end, and attaches screenshots at every project viewport
 and the CI run. The coder follows `.claude/skills/implement/references/verify-app-template.md` to
 create the skill.
 ```

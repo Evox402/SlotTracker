@@ -15,7 +15,7 @@ or a diff sketch. 1–3 sentences around it.>
 ## Acceptance criteria
 | # | Criterion | Verdict | Evidence |
 |---|---|---|---|
-| 1 | WHEN … THEN … | ✅ PASS | ![desktop](…) ![mobile](…) |
+| 1 | WHEN … THEN … | ✅ PASS | ![mobile](…) (one per project viewport) |
 
 ## Checks
 `npm run check` ✅ · `npm run build` ✅ · `npm run test:e2e` ✅ (n tests) · CI: <status>

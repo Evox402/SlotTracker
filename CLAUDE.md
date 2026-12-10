@@ -31,7 +31,8 @@ Local-only data, no backend (ADR 0003). Timer computed from timestamps (ADR 0002
   cloud sessions because GraphQL is blocked). Conventions: `docs/agents/tracker.md`.
 - New project: `/brainstorm` → `/design` → `/scaffold`, each in a fresh session, each ending with a PR to merge.
   Then `/feature` (new feature, `/design #N` if it changes screens) · `/implement [#N]` (one ticket → PR).
-- UI work follows `docs/DESIGN.md` and the prototype in `docs/design/`; tokens come from the theme.
+- UI work follows `docs/DESIGN.md` (screens, states, viewports) and the screenshots and source in `docs/design/`;
+  tokens come from the theme.
 - Done means passing `docs/agents/definition-of-done.md`: test-first, every acceptance criterion proven in the
   running app with evidence, review triaged. No gate is optional.
 - Repo creation, default branch, Pages and secrets are human steps; agents can't change repo settings.

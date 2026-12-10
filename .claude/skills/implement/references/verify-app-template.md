@@ -10,7 +10,7 @@ Create `.claude/skills/verify-app/SKILL.md` + `features/` + `scripts/`, grounded
 ```yaml
 ---
 name: verify-app
-description: Launch <app>, drive it like a user in a headless browser (desktop + mobile), and capture evidence (screenshots, console errors). Use to prove acceptance criteria, check a UI change, or reproduce a bug.
+description: Launch <app>, drive it like a user in a headless browser (at the viewports in docs/DESIGN.md), and capture evidence (screenshots, console errors). Use to prove acceptance criteria, check a UI change, or reproduce a bug.
 ---
 ```
 
@@ -22,12 +22,12 @@ description: Launch <app>, drive it like a user in a headless browser (desktop +
 2. **Doctor**: one read-only check, "is this instance worth driving?": port answers, page title is right,
    no console errors on load. Run it first, and again whenever something looks off.
 3. **Drive**: a reusable Playwright helper, `scripts/drive.mjs`, that takes a flow name and a viewport
-   (`desktop` 1280×800, `mobile` 390×844 with `isMobile`/`hasTouch`), runs the flow, saves screenshots to the
+   (the viewports listed in `docs/DESIGN.md`: `mobile` 390×844 with `isMobile`/`hasTouch`, `desktop` 1280×800), runs the flow, saves screenshots to the
    evidence dir given as an argument, collects console errors and failed requests, and prints a JSON summary.
    Use stable selectors (roles, labels, `data-testid`), never coordinates.
 4. **Evidence**: what to capture per acceptance criterion (the action plus the resulting state, not only the
    final screen; side effects like stored data after reload). Evidence goes to `.agent/<N>/evidence/`, and
-   file names say which criterion they prove (`ac1-desktop.png`).
+   file names say which criterion they prove (`ac1-mobile.png`).
 5. **Cleanup**: stop only the processes this skill started (save and kill the PID, never by name).
    Evidence survives cleanup.
 6. **Helpers**: every script is executable and its invocation is shown in the skill body.
