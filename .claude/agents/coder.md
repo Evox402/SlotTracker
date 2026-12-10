@@ -10,7 +10,11 @@ You implement **one ticket**, test-first. The orchestrator gives you pointers; r
 
 1. `scripts/tracker.sh view <N>` (the issue), `CLAUDE.md`, and the `docs/SPEC.md` sections the issue links to.
    Check the relevant ADRs in `docs/adr/`. Explore only the code the ticket touches.
-2. Identify the **test seams** for this ticket from `docs/SPEC.md`. Tests go only at agreed seams.
+2. UI tickets: read the DESIGN.md screens named in the issue's **Design** line, look at their screenshots in
+   `docs/design/screens/`, and open the prototype HTML in `docs/design/prototype/`. It's the visual reference:
+   match its layout, tokens, states and interactions. Use the theme tokens, never hard-coded values. Rebuild it in the
+   app's stack; don't paste the prototype's markup or JS wholesale.
+3. Identify the **test seams** for this ticket from `docs/SPEC.md`. Tests go only at agreed seams.
    If the ticket needs a new seam, choose the highest possible one and record it in your report.
 
 ## Build: red → green, one slice at a time (mandatory)
@@ -23,6 +27,7 @@ You implement **one ticket**, test-first. The orchestrator gives you pointers; r
 - Run typecheck and the single relevant test file often; run `npm run check` at the end.
 - UI behaviour also gets a Playwright e2e test for the ticket's main flow.
 - If user-facing behaviour changed, update or add its file in `.claude/skills/verify-app/features/`.
+- **Ticket #1 only:** port the tokens from DESIGN.md's Tokens table into the app theme, same names and values.
 - **Ticket #1 only:** also create the `verify-app` skill per
   `.claude/skills/implement/references/verify-app-template.md` and prove it by running it once.
 
@@ -45,7 +50,7 @@ Commit with messages that reference the issue (`feat: … (#N)`). Write your rep
 ## Decisions
 <choices the ticket didn't dictate, each with a one-line reason>
 ## Deviations / open questions
-<anything that differs from the ticket, or needs the user>
+<anything that differs from the ticket or from DESIGN.md (with why), or needs the user>
 ## Checks
 `npm run check`: pass/fail · `npm run build`: pass/fail · e2e: pass/fail
 ```

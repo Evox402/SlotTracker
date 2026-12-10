@@ -59,7 +59,7 @@ cmd_list() {
 cmd_frontier() {
   local lines n ok b
   lines=$(gh api "repos/$(r)/issues?state=open&labels=ready-for-agent&per_page=100&sort=created&direction=asc" --jq \
-    '.[] | select(.pull_request|not) | select([.labels[].name] | (index("in-progress") or index("in-review") or index("needs-human")) | not) | "\(.number)\t\(.title)"')
+    '.[] | select(.pull_request|not) | select([.labels[].name] | (index("in-progress") or index("in-review") or index("needs-human") or index("design")) | not) | "\(.number)\t\(.title)"')
   [[ -n "$lines" ]] || { echo "(no ready issues)"; return; }
   while IFS=$'\t' read -r n title; do
     ok=1
@@ -137,6 +137,7 @@ cmd_ensure_labels() {
   ensure_label needs-human     d93f0b "Blocked on a human decision or fix loop exhausted"
   ensure_label bug             b60205 "Something is broken"
   ensure_label feature         a2eeef "Parent issue describing a feature"
+  ensure_label design          c5def5 "Design work: done with /design #N, not /implement"
   echo "labels ok"
 }
 

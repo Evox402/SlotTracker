@@ -26,6 +26,8 @@ can't be met, the PR is opened as a **draft**, labelled `needs-human`, and the b
 - [ ] **Every** acceptance criterion of the issue was exercised in the running app the way a user
       would, via the `verify-app` skill, with evidence (screenshot, output, or trace) per criterion.
 - [ ] UI changes are checked at desktop (1280×800) and mobile (390×844) sizes.
+- [ ] UI matches the `docs/DESIGN.md` screens and states named in the ticket (layout, tokens, states);
+      every deviation is explained in the PR.
 - [ ] No console errors or failed network requests during the verified flows.
 - [ ] The feature map (`.claude/skills/verify-app/features/`) reflects any user-facing change.
 

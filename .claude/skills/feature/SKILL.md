@@ -24,7 +24,8 @@ look up. Cover:
 - how it fits the existing UX and data model; migration of stored data (a **one-way door**: be explicit),
 - what's explicitly out of scope,
 - the **test seams** (prefer existing ones) and how the validator will prove each story,
-- extra definition-of-done gates, if any.
+- extra definition-of-done gates, if any,
+- whether it **adds or changes screens** (decides the design step below).
 
 Small features may need only 3–4 questions. Don't pad the interview.
 
@@ -37,11 +38,16 @@ Iterate until the user approves both. A feature that fits in one context window 
 
 1. Parent issue, labelled `feature`, with this body: Problem, User stories, Decisions, Test seams,
    Out of scope. Create it with `scripts/tracker.sh create … --label feature`.
-2. Tickets in dependency order, using the standard template in
+2. **Design sub-issue**, if the feature adds or changes screens: title `Design: <feature>`, label
+   `design` (not `ready-for-agent`, so `/implement` never picks it), body = the UX requirements from the
+   interview. Every UI ticket of the feature is blocked by it. It's done with `/design #N`, which updates
+   `docs/DESIGN.md`, the prototype and the screenshots, and closes it via its PR.
+3. Tickets in dependency order, using the standard template in
    `.claude/skills/scaffold/references/ticket-template.md`, labelled `ready-for-agent`, with
    `**Spec:** #<parent>` in place of a SPEC section. Then `scripts/tracker.sh sub-issue <parent> <n>` and
    `scripts/tracker.sh block <n> <blockers…>`.
-3. If a decision deserves an ADR, or `docs/PLAN.md` should list the new milestone: commit those docs and open a
+4. If a decision deserves an ADR, or `docs/PLAN.md` should list the new milestone: commit those docs and open a
    small docs PR via `scripts/tracker.sh pr-create`. Otherwise, change no files.
 
-Tell the user the issue numbers and: "Start a new session and run `/implement` (or `/implement #N`)."
+Tell the user the issue numbers and the next step in a new session: `/design #N` first if there's a design
+issue, otherwise `/implement` (or `/implement #N`).

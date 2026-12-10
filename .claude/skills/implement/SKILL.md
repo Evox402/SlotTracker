@@ -18,6 +18,7 @@ Run artifacts go to `.agent/<N>/` (gitignored): `coder-<k>.md`, `review-<k>.md`,
 ## 1. Select and claim
 
 - `#N` given: `scripts/tracker.sh view N`. Check each **Blocked by** issue is closed; if not, stop and say which one.
+  If it's labelled `design`, stop: design issues are done with `/design #N`, not here.
 - No argument: `scripts/tracker.sh frontier` and take the first. Empty frontier: report the open issues and what blocks them, then stop.
 - State the issue title to the user, then `scripts/tracker.sh label N add in-progress`.
 - Branch: use the session's branch if it's a `claude/…` branch, otherwise create `issue-N-<slug>` from `origin/main`.

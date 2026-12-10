@@ -5,16 +5,22 @@ app's cloud sessions, or mobile). It carries its own skills, subagents and conve
 sessions don't load anything from your local `~/.claude`.
 
 ```
-You                    Session 1 (setup)                       Session 2..n (one per ticket)
-───                    ─────────────────                       ─────────────────────────────
-Use this template ──▶  /brainstorm  → docs/PRD.md              /implement [#N]
-                       /scaffold    → SPEC, ADRs, PLAN,          orchestrator
-                                      CLAUDE.md, issues          ├─ coder      (TDD, commits)
-                       → PR "Project setup"                      ├─ reviewer   ┐ in parallel,
-review + merge ◀───────┘                                         ├─ validator  ┘ fresh context
-                                                                 └─ fix loop (max 2) → PR + evidence
-test artifact, merge ◀──────────────────────────────────────────┘  (issue closes on merge)
+Use this template
+   │
+   ▼  session 1   /brainstorm  interview → docs/PRD.md                         → PR "PRD"           → you merge
+   ▼  session 2   /design      artifacts → prototype HTML, screenshots,
+                               docs/DESIGN.md                                  → PR "Design"        → you merge
+   ▼  session 3   /scaffold    SPEC, ADRs, PLAN, CLAUDE.md, GitHub issues      → PR "Project setup" → you merge
+   ▼  session 4…  /implement [#N]   orchestrator
+                     ├─ coder      (TDD, follows DESIGN.md, commits)
+                     ├─ reviewer   ┐ in parallel,
+                     ├─ validator  ┘ fresh context (gates, every criterion, design match)
+                     └─ fix loop (max 2)                                        → PR + evidence      → you merge
 ```
+
+Every step runs in a **fresh session** and ends with a **small PR**. Merging it is your approval, and the
+merged files on `main` are the only handoff to the next step, so no session carries the previous
+conversation and nothing has to be asked twice.
 
 Ideas come from Matt Pocock's skills (one question at a time, vertical slices with blocking edges,
 two-axis review, evidence in the PR), pstack (a project-specific verify skill plus a feature map as the
@@ -42,17 +48,27 @@ in `AI_Engineering/ai-coding-kb`.
    `/brainstorm <your idea in a few sentences>`.
    - Claude asks **one question at a time**, each with a recommended answer. Say "yes" to accept it,
      or discuss. It looks facts up itself.
-   - It confirms a summary, then writes `docs/PRD.md`.
-4. **Same session**: `/scaffold`.
+   - Text only: it collects **UX requirements** (look and feel, screens, states) but makes no mockups.
+   - Every open point ends as a decision or an agreed **Open question**; discussed decisions go into the
+     PRD's **decision log**. It writes `docs/PRD.md` and opens the **PRD** PR. Merge it.
+4. **Session 2**: `/design` (skip only for projects without a UI).
+   - It builds 2–3 directions as clickable artifacts; you pick one, then refine it one change at a time.
+   - It commits the agreed prototype HTML (`docs/design/prototype/`), desktop + mobile screenshots of
+     every screen and state (`docs/design/screens/`) and `docs/DESIGN.md`, checks with a fresh subagent that
+     every PRD story has a screen, and opens the **Design** PR. If the prototype changed the PRD, that's in
+     the same PR. Merge it.
+5. **Session 3**: `/scaffold`.
+   - It reads only the files: it asks only the PRD's open questions and the two checkpoints.
    - Checkpoint 1: confirm the module map and the **test seams**.
-   - Checkpoint 2: confirm the ticket breakdown (granularity, blocked-by edges).
+   - Checkpoint 2: confirm the ticket breakdown (granularity, blocked-by edges). Tickets name the
+     DESIGN.md screens they build.
    - It creates the labels, milestones and issues, and opens the **Project setup** PR.
-5. **Merge the setup PR.** Do any human one-time steps it lists (e.g. Settings → Pages → Source:
+6. **Merge the setup PR.** Do any human one-time steps it lists (e.g. Settings → Pages → Source:
    GitHub Actions).
-6. **New session per ticket**: `/implement`. With no argument it takes the next unblocked ticket;
+7. **New session per ticket**: `/implement`. With no argument it takes the next unblocked ticket;
    `/implement #7` targets one. Ticket #1 is always the **walking skeleton**: app shell, test tooling, CI,
    deployment and the `verify-app` skill. Nothing else starts before it's merged.
-7. **Review the PR**: acceptance criteria table, screenshots (desktop + mobile), artifact link to try
+8. **Review the PR**: acceptance criteria table, screenshots (desktop + mobile), artifact link to try
    the app, merge danger, decision log. Merge → the issue closes → its dependants enter the frontier.
 
 Independent tickets (no path between them in `docs/PLAN.md`) can run in **parallel sessions**.
@@ -61,7 +77,7 @@ Independent tickets (no path between them in `docs/PLAN.md`) can run in **parall
 
 | Situation | What to do |
 |---|---|
-| New feature | `/feature <idea>`: interview → parent issue + ticket issues → `/implement` |
+| New feature | `/feature <idea>`: interview → parent issue + ticket issues. If it changes screens, it also creates a `design` issue: `/design #N` first, then `/implement` |
 | Bug | Open an issue with the **Bug** template (works from your phone), add `ready-for-agent`, `/implement #N`. The coder reproduces it with a failing test first. |
 | Review comments on a PR | Comment on the PR, then `/implement #N fix` in a session (or let the session's PR autofix watch handle it) |
 | Quick idea for later | **Idea** issue template; turn it into tickets with `/feature` |
@@ -70,8 +86,9 @@ Independent tickets (no path between them in `docs/PLAN.md`) can run in **parall
 
 | Command | Who runs it | What it does |
 |---|---|---|
-| `/brainstorm` | you, new project | one-at-a-time interview → `docs/PRD.md` |
-| `/scaffold` | you, same session | SPEC, ADRs, PLAN, CLAUDE.md, labels, milestones, issues, setup PR |
+| `/brainstorm` | you, new project | one-at-a-time interview → `docs/PRD.md` → PRD PR |
+| `/design [#N]` | you, after the PRD is merged (or for a `design` issue) | artifacts → prototype, screenshots, `docs/DESIGN.md` → Design PR |
+| `/scaffold` | you, after the Design PR is merged | SPEC, ADRs, PLAN, CLAUDE.md, labels, milestones, issues → setup PR |
 | `/feature` | you, existing project | interview → parent issue + tickets |
 | `/implement [#N] [fix]` | you, new session per ticket | orchestrates coder → reviewer + validator → PR |
 | `verify-app` skill | validator (created by ticket #1) | launch, drive and screenshot the app; the feature map |
@@ -82,6 +99,7 @@ Independent tickets (no path between them in `docs/PLAN.md`) can run in **parall
 - the behaviour was built **test-first** at the agreed seams (bugs: a failing reproduction test first);
 - `check`, `build` and `e2e` pass, and CI is green;
 - **every acceptance criterion** was exercised in the running app, with screenshots at desktop and mobile size;
+- the UI matches the agreed screens and states in `docs/DESIGN.md` (deviations explained);
 - reviewer findings are triaged: fixed, accepted risk, or follow-up issue.
 
 If the fix loop fails twice, the PR is opened as a **draft** labelled `needs-human`. Gates are never weakened.
@@ -91,19 +109,21 @@ If the fix loop fails twice, the PR is opened as a **draft** labelled `needs-hum
 ```
 CLAUDE.md                          lean project facts (filled by /scaffold and ticket #1)
 docs/PRD.md  docs/SPEC.md          created by /brainstorm, /scaffold (frozen after the MVP)
+docs/DESIGN.md  docs/design/       agreed UI: prototype HTML + screenshots (created by /design, updated per feature)
 docs/PLAN.md                       milestones + dependency graph (no status: that lives in the issues)
 docs/adr/                          decisions, append-only
 docs/coding-standards.md           reviewer's rulebook
 docs/agents/definition-of-done.md  mandatory gates
 docs/agents/tracker.md             issue conventions + labels lifecycle
 scripts/tracker.sh                 REST-only GitHub helper (gh issue/pr are 403 in cloud sessions)
-.claude/skills/                    brainstorm, scaffold, feature, implement (+ verify-app after #1)
+scripts/design-shots.sh            screenshots a prototype at desktop + mobile size (headless Chrome, no npm)
+.claude/skills/                    brainstorm, design, scaffold, feature, implement (+ verify-app after #1)
 .claude/agents/                    coder, reviewer, validator
 .claude/hooks/session-start.sh     installs npm deps once per cloud VM
 .github/                           CI, bug/idea issue forms
 ```
 
-**Labels:** `ready-for-agent` → `in-progress` → `in-review` → closed by merge · `needs-human` · `bug` · `feature`.
+**Labels:** `ready-for-agent` → `in-progress` → `in-review` → closed by merge · `needs-human` · `bug` · `feature` · `design`.
 **Evidence:** screenshots are pushed to an orphan `evidence` branch (`evidence/<issue>/…`), so they show in
 PRs without bloating `main`.
 
@@ -120,3 +140,7 @@ PRs without bloating `main`.
 This template is an experiment. While building the first project, note what worked and what didn't
 (question quality, ticket size, fix-loop behaviour, token use per ticket, the evidence's usefulness) and
 feed it back into the skills.
+
+| # | Date | Finding | Change |
+|---|---|---|---|
+| 1 | 2026-12-10 | `/brainstorm` built a UI mockup as an artifact before stack, NFRs and verification were settled. The design lived only outside the repo, the PRD was being written from the mockup, and the session reached 44% context before scaffolding. | New mandatory `/design` step between brainstorm and scaffold; brainstorm is text-only (UX requirements); every step runs in a fresh session and ends with a PR; PRD gets Open questions + Decision log so `/scaffold` doesn't re-interview; prototype HTML and screenshots are committed and checked by the validator. |

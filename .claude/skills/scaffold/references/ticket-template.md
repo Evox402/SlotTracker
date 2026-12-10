@@ -9,6 +9,7 @@ Use the glossary terms from `CLAUDE.md`. No file paths, because they go stale.
 **Blocked by:** #1, #4        ← or "None". Keep this exact format: `tracker.sh frontier` parses it.
 **Milestone:** M2 <name>
 **Spec:** docs/SPEC.md#<section>
+**Design:** docs/DESIGN.md#<screen> (states: populated, empty, error)   ← or "None" for non-UI tickets
 
 ## What to build
 <End-to-end behaviour from the user's point of view, 2–5 sentences.>
@@ -31,14 +32,19 @@ what the screenshot or output must show. Plus which seam gets the automated test
 **Blocked by:** None
 **Milestone:** M1 Walking skeleton
 **Spec:** docs/SPEC.md
+**Design:** docs/DESIGN.md#tokens, docs/DESIGN.md#<first screen>
 
 ## What to build
 The thinnest deployable version of the app: it opens, shows <the first real screen with one trivial
 real behaviour from story 1>, and is wired to every quality gate and to deployment. Every later
-ticket relies on this harness to test and verify itself.
+ticket relies on this harness to test and verify itself. The app theme uses the design tokens from
+DESIGN.md, so every later screen starts from the agreed look.
 
 ## Acceptance criteria
-- [ ] WHEN the app is opened THEN <first screen> renders with <trivial behaviour> working.
+- [ ] WHEN the app is opened THEN <first screen> renders with <trivial behaviour> working, and matches
+      its DESIGN.md screenshot in layout and tokens at both viewports.
+- [ ] WHEN the theme is inspected THEN every token in DESIGN.md's Tokens table exists in the app theme
+      with the same value.
 - [ ] WHEN `npm run check` runs THEN lint, typecheck and unit tests run and pass, with at least one
       real test at the first agreed seam (written test-first).
 - [ ] WHEN `npm run test:e2e` runs THEN a Playwright test drives the trivial behaviour at desktop and

@@ -24,6 +24,11 @@ Follow the `verify-app` skill (`.claude/skills/verify-app/SKILL.md`): launch →
   and capture evidence named after it (`ac1-desktop.png`, `ac1-mobile.png`, output logs).
 - UI: check both viewports. Record any console errors and failed network requests.
 - Verify side effects (data survives reload, offline works) where the criterion implies them.
+- **Design conformance** (tickets with a **Design** line): for each screen and state named, capture the app at
+  both viewports and compare it with `docs/design/screens/<screen>[-<state>]-{desktop,mobile}.png` (open
+  both images). Layout, element order, visible content, tokens (colours, sizes, spacing) and the states
+  must match. Pixel-level differences from fonts or real data are fine. A visible deviation that the
+  coder report doesn't explain and justify is a FAIL; note justified ones for the PR.
 - Open at least one screenshot per criterion with the Read tool and check that it shows what the criterion claims.
 - **Ticket #1:** you are also proving that the `verify-app` skill itself works when followed cold. Any step
   that doesn't work as written is a FAIL.
@@ -45,6 +50,8 @@ check ✅ · build ✅ · e2e ✅ · suspicious diff: none
 | # | Criterion | Verdict | Evidence | Notes (FAIL: steps to reproduce) |
 ## Definition of done
 - [x] …  - [ ] … (why)
+## Design conformance
+| Screen / state | Matches | Deviation |
 ## Console / network
 <errors or "none">
 ```
