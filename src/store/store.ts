@@ -1,9 +1,10 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { COLOR_KEYS, MAX_CATEGORIES, MAX_ITEMS, type ColorKey } from '../domain/palette';
-import type { Category, Settings, WeekPlan } from '../domain/types';
-import type { WeekKey } from '../domain/week';
+import { clampLength } from '../domain/rules';
+import type { Category, Settings, SlotRecord, WeekPlan } from '../domain/types';
+import { weekStartOf, type WeekKey } from '../domain/week';
 
-export type { Category, Settings, WeekPlan } from '../domain/types';
+export type { Category, Settings, SlotRecord, WeekPlan } from '../domain/types';
 
 const DEFAULT_SETTINGS: Settings = {
   id: 'settings',
@@ -22,11 +23,18 @@ class SlotTrackerDb extends Dexie {
   categories!: EntityTable<Category, 'id'>;
   settings!: EntityTable<Settings, 'id'>;
   plans!: EntityTable<WeekPlan, 'weekStart'>;
+  slots!: EntityTable<SlotRecord, 'id'>;
 
   constructor(name: string) {
     super(name);
     this.version(1).stores({ categories: 'id, order', settings: 'id' });
     this.version(2).stores({ categories: 'id, order', settings: 'id', plans: 'weekStart' });
+    this.version(3).stores({
+      categories: 'id, order',
+      settings: 'id',
+      plans: 'weekStart',
+      slots: 'id, weekStart, status',
+    });
   }
 }
 
@@ -40,6 +48,13 @@ export function createStore(dbName = 'slottracker', now: () => Date = () => new 
       const category = await db.categories.get(id);
       if (!category) throw new Error('Unknown category');
       await db.categories.update(id, { items: change(category.items) });
+    });
+
+  const endRunning = (id: string, status: 'done' | 'cancelled') =>
+    db.transaction('rw', db.slots, async () => {
+      const slot = await db.slots.get(id);
+      if (slot?.status !== 'running') throw new Error('Slot is not running');
+      await db.slots.put({ ...slot, status, endedAt: now().toISOString() } as SlotRecord);
     });
 
   return {
@@ -95,6 +110,42 @@ export function createStore(dbName = 'slottracker', now: () => Date = () => new 
       async put(plan: WeekPlan): Promise<void> {
         await db.plans.put(plan);
       },
+    },
+    slots: {
+      listForWeek: (weekStart: WeekKey): Promise<SlotRecord[]> =>
+        db.slots.where('weekStart').equals(weekStart).sortBy('startedAt'),
+
+      running: (): Promise<SlotRecord | undefined> => db.slots.where('status').equals('running').first(),
+
+      /** Starts a slot now. At most one slot runs at a time. */
+      start: (categoryId: string, lengthMin: number): Promise<SlotRecord> =>
+        db.transaction('rw', db.slots, async () => {
+          if (await db.slots.where('status').equals('running').first()) {
+            throw new Error('A slot is already running');
+          }
+          const startedAt = now();
+          const slot: SlotRecord = {
+            id: crypto.randomUUID(),
+            categoryId,
+            weekStart: weekStartOf(startedAt),
+            startedAt: startedAt.toISOString(),
+            lengthMin,
+            status: 'running',
+          };
+          await db.slots.add(slot);
+          return slot;
+        }),
+
+      finish: (id: string) => endRunning(id, 'done'),
+      cancel: (id: string) => endRunning(id, 'cancelled'),
+
+      /** Changes the length of the running slot by `deltaMin`, within 15..240. */
+      adjustLength: (id: string, deltaMin: number): Promise<void> =>
+        db.transaction('rw', db.slots, async () => {
+          const slot = await db.slots.get(id);
+          if (slot?.status !== 'running') throw new Error('Slot is not running');
+          await db.slots.update(id, { lengthMin: clampLength(slot.lengthMin, deltaMin) });
+        }),
     },
     settings: {
       async get(): Promise<Settings> {

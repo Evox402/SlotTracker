@@ -19,3 +19,8 @@ export function weekRange(key: WeekKey): { start: Date; end: Date } {
   const [y, m, d] = key.split('-').map(Number);
   return { start: new Date(y, m - 1, d), end: new Date(y, m - 1, d + 6) };
 }
+
+/** Monday 0 … Sunday 6 (local time). */
+export function dayIndex(date: Date): number {
+  return (date.getDay() + 6) % 7;
+}

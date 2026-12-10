@@ -8,3 +8,12 @@ export const dotColor: Record<ColorKey, string> = {
   purple: 'bg-[var(--cat-purple)]',
   teal: 'bg-[var(--cat-teal)]',
 };
+
+export const colorVar: Record<ColorKey, string> = {
+  blue: 'var(--cat-blue)',
+  green: 'var(--cat-green)',
+  amber: 'var(--cat-amber)',
+  red: 'var(--cat-red)',
+  purple: 'var(--cat-purple)',
+  teal: 'var(--cat-teal)',
+};

@@ -19,6 +19,7 @@ export function PlanScreen({
   categories,
   plan,
   max,
+  locked = false,
   step,
   onBack,
   onSaved,
@@ -27,6 +28,8 @@ export function PlanScreen({
   categories: Category[];
   plan: WeekPlan | undefined;
   max: number;
+  /** A slot of this week was started: read-only (ADR 0001). */
+  locked?: boolean;
   step?: string;
   onBack: () => void;
   onSaved: () => void;
@@ -65,8 +68,9 @@ export function PlanScreen({
             <button
               type="button"
               aria-label={t.less(c.name)}
+              disabled={locked}
               onClick={() => setCounts({ ...counts, [c.id]: stepAllocation(counts[c.id] ?? 0, -1, max) })}
-              className="size-target rounded-full border border-line text-lg font-bold"
+              className="size-target rounded-full border border-line text-lg font-bold disabled:opacity-40"
             >
               <span aria-hidden>−</span>
             </button>
@@ -76,27 +80,34 @@ export function PlanScreen({
             <button
               type="button"
               aria-label={t.more(c.name)}
+              disabled={locked}
               onClick={() => setCounts({ ...counts, [c.id]: stepAllocation(counts[c.id] ?? 0, 1, max) })}
-              className="size-target rounded-full border border-line text-lg font-bold"
+              className="size-target rounded-full border border-line text-lg font-bold disabled:opacity-40"
             >
               <span aria-hidden>+</span>
             </button>
           </li>
         ))}
       </ul>
-      <p className="text-small text-muted">{t.hint(max)}</p>
+      <p className="text-small text-muted">{locked ? t.lockedHint : t.hint(max)}</p>
       {error && (
         <p role="alert" className="font-semibold">
           {error}
         </p>
       )}
-      <button
-        type="button"
-        onClick={() => void save()}
-        className="mt-auto min-h-primary rounded-pill bg-primary text-lg font-bold text-white"
-      >
-        {t.save(total)}
-      </button>
+      {locked ? (
+        <p className="mt-auto flex min-h-primary items-center justify-center rounded-pill border border-line bg-card text-lg font-bold">
+          {t.locked}
+        </p>
+      ) : (
+        <button
+          type="button"
+          onClick={() => void save()}
+          className="mt-auto min-h-primary rounded-pill bg-primary text-lg font-bold text-white"
+        >
+          {t.save(total)}
+        </button>
+      )}
     </main>
   );
 }

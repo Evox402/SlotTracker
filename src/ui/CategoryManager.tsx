@@ -2,11 +2,11 @@ import { useState, type FormEvent } from 'react';
 import {
   addCategory,
   addItem,
-  deleteCategory,
   removeItem,
   renameCategory,
   renameItem,
 } from '../app/useCategories';
+import { deleteCategory, RefusedError } from '../app/useSlots';
 import { COLOR_KEYS, MAX_CATEGORIES, MAX_ITEMS, type ColorKey } from '../domain/palette';
 import type { Category } from '../store/store';
 import { strings } from '../strings';
@@ -96,7 +96,7 @@ function NewCategoryForm({
   );
 }
 
-function CategoryCard({ category, run }: { category: Category; run: (action: Promise<unknown>, onSaved?: () => void) => void }) {
+function CategoryCard({ category, run }: { category: Category; run: (action: Promise<unknown>, onSaved?: () => void, onFailed?: () => void) => void }) {
   const [item, setItem] = useState('');
   const [confirming, setConfirming] = useState(false);
   const full = category.items.length >= MAX_ITEMS;
@@ -172,7 +172,7 @@ function CategoryCard({ category, run }: { category: Category; run: (action: Pro
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => run(deleteCategory(category.id))}
+              onClick={() => run(deleteCategory(category.id), undefined, () => setConfirming(false))}
               className="min-h-target rounded-pill bg-ink px-5 font-bold text-bg"
             >
               {t.confirm}
@@ -206,9 +206,12 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
   const [error, setError] = useState<string>();
   const full = categories.length >= MAX_CATEGORIES;
 
-  function run(action: Promise<unknown>, onSaved?: () => void) {
+  function run(action: Promise<unknown>, onSaved?: () => void, onFailed?: () => void) {
     setError(undefined);
-    action.then(onSaved, () => setError(t.saveFailed));
+    action.then(onSaved, (e: unknown) => {
+      setError(e instanceof RefusedError ? e.message : t.saveFailed);
+      onFailed?.();
+    });
   }
 
   return (

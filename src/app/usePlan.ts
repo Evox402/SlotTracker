@@ -1,10 +1,8 @@
 import { useCallback } from 'react';
 import { weekStartOf, type WeekKey } from '../domain/week';
-import { weekView, type WeekView } from '../domain/rules';
 import type { WeekPlan } from '../store/store';
 import { now } from './clock';
 import { store } from './store';
-import { useCategories } from './useCategories';
 import { useLiveQuery } from './useLiveQuery';
 
 export const currentWeek = (): WeekKey => weekStartOf(now());
@@ -19,12 +17,4 @@ export function usePlan(weekStart: WeekKey): { loading: boolean; plan: WeekPlan 
 /** Replaces the plan of a week. */
 export function savePlan(weekStart: WeekKey, allocations: Record<string, number>): Promise<void> {
   return store.plans.put({ weekStart, allocations, bonus: {} });
-}
-
-export function useWeekView(): WeekView | undefined {
-  const categories = useCategories();
-  const { loading, plan } = usePlan(currentWeek());
-  if (!categories || loading) return undefined;
-  // Slots arrive with #3; until then no slot exists.
-  return weekView({ plan, slots: [], categories, now: now() });
 }

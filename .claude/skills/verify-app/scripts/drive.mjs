@@ -110,6 +110,73 @@ const flows = {
     await shot('ac7-no-plan');
   },
 
+  // Do a slot: plan 2/1/2 on a Thursday; start Games, +/-15, reload, overtime + alert, Done, Cancel, one left, lock, refused delete.
+  async slot({ page, shot }) {
+    await page.addInitScript(() => {
+      window.__vibrations = [];
+      navigator.vibrate = (p) => (window.__vibrations.push(p), true);
+    });
+    await page.clock.install({ time: new Date('2026-06-04T10:00:00') });
+    await page.goto(baseURL);
+    await addCategory(page, 'Games', 'Blue');
+    await addCategory(page, 'Reading');
+    await addCategory(page, 'Coding');
+    await page.getByLabel('New item for Games').fill('Forza');
+    await page.getByRole('button', { name: 'Add item to Games' }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    const more = (n) => page.getByRole('button', { name: `One slot more for ${n}` });
+    await more('Games').click({ clickCount: 2 });
+    await more('Reading').click();
+    await more('Coding').click({ clickCount: 2 });
+    await page.getByRole('button', { name: 'Plan 5 slots' }).click();
+    await page.getByText('5 slots left, 4 days to go').waitFor();
+    const tile = (n) => page.getByRole('button', { name: new RegExp(`^${n}\\s*\\d+ left`) });
+    const done = () => page.getByRole('button', { name: 'Done', exact: true }).click();
+    await shot('ac0-home');
+    await tile('Games').click();
+    await page.getByText('60 min slot').waitFor();
+    await shot('ac1-timer-started');
+    await page.getByRole('button', { name: '15 minutes more' }).click();
+    await page.getByText('75 min slot').waitFor();
+    await shot('ac2-plus-15');
+    await page.getByRole('button', { name: '15 minutes less' }).click();
+    await page.getByRole('button', { name: '← Week' }).click();
+    await page.getByRole('button', { name: /^Games running/ }).waitFor();
+    await shot('ac3-running-bar');
+    await page.clock.fastForward('10:00');
+    await page.reload();
+    await page.getByText(/^(49:5\d|50:00)$/).waitFor();
+    await shot('ac4-after-reload');
+    await page.clock.fastForward('51:00');
+    await page.getByText("Time's up · tap Done").waitFor();
+    const vibrations = await page.evaluate(() => window.__vibrations.length);
+    if (vibrations !== 1) throw new Error(`expected 1 vibration, got ${vibrations}`);
+    await shot('ac5-overtime');
+    await done();
+    await page.getByText('4 slots left, 4 days to go').waitFor();
+    await page.getByRole('listitem', { name: 'Thursday, 1 slot done' }).waitFor();
+    await shot('ac6-done');
+    await tile('Reading').click();
+    await page.getByRole('button', { name: 'Cancel · give slot back' }).click();
+    await page.getByText('4 slots left, 4 days to go').waitFor();
+    await shot('ac7-cancelled');
+    for (const n of ['Games', 'Reading']) {
+      await tile(n).click();
+      await done();
+    }
+    await page.getByRole('heading', { name: 'Only one left. No decision needed.' }).waitFor();
+    await shot('ac8-one-left');
+    await page.getByRole('button', { name: 'Edit plan' }).click();
+    await page.getByText('Locked for this week').waitFor();
+    await shot('ac9-locked');
+    await page.getByRole('button', { name: '← Back' }).click();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Categories' }).click();
+    await page.getByRole('button', { name: 'Delete Coding' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.getByText('Has open slots this week — delete after this week').waitFor();
+    await shot('ac10-delete-refused');
+  },
+
   // Offline after first load: reload without network, add a category.
   async offline({ page, context, shot }) {
     await page.goto(baseURL);

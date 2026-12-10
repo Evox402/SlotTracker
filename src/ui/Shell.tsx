@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useStorageStatus } from '../app/persistence';
-import type { Category, Settings } from '../store/store';
+import type { Category, Settings, SlotRecord } from '../store/store';
 import { strings } from '../strings';
 import { currentWeek, usePlan } from '../app/usePlan';
+import { useRunningSlot, useTimeUpAlert, useWeekView } from '../app/useSlots';
 import { CategoryManager } from './CategoryManager';
 import { PlanScreen } from './PlanScreen';
+import { TimerScreen } from './TimerScreen';
 import { WeekScreen } from './WeekScreen';
 
 type Tab = 'week' | 'categories' | 'settings';
@@ -36,18 +38,48 @@ function SettingsScreen() {
 }
 
 export function Shell({ categories, settings }: { categories: Category[]; settings: Settings }) {
+  const { loading, slot } = useRunningSlot();
+  useTimeUpAlert(slot);
+  if (loading) return null;
+  // Reopening the app while a slot runs lands on its timer.
+  return <ShellTabs categories={categories} settings={settings} running={slot} startOnTimer={!!slot} />;
+}
+
+function ShellTabs({
+  categories,
+  settings,
+  running,
+  startOnTimer,
+}: {
+  categories: Category[];
+  settings: Settings;
+  running: SlotRecord | undefined;
+  startOnTimer: boolean;
+}) {
   const [tab, setTab] = useState<Tab>('week');
   const [planning, setPlanning] = useState(false);
+  const [timerOpen, setTimerOpen] = useState(startOnTimer);
   const weekStart = currentWeek();
   const { loading, plan } = usePlan(weekStart);
+  const view = useWeekView();
+  if (running && timerOpen) {
+    return (
+      <TimerScreen
+        slot={running}
+        category={categories.find((c) => c.id === running.categoryId)}
+        onBack={() => setTimerOpen(false)}
+      />
+    );
+  }
   if (planning) {
-    if (loading) return null;
+    if (loading || !view) return null;
     return (
       <PlanScreen
         weekStart={weekStart}
         categories={categories}
         plan={plan}
         max={settings.maxPerCategory}
+        locked={view.locked}
         onBack={() => setPlanning(false)}
         onSaved={() => setPlanning(false)}
       />
@@ -56,7 +88,14 @@ export function Shell({ categories, settings }: { categories: Category[]; settin
   return (
     <div className="mx-auto flex min-h-dvh max-w-app flex-col">
       <main className="flex-1 px-page pt-8 pb-6">
-        {tab === 'week' && <WeekScreen onPlan={() => setPlanning(true)} />}
+        {tab === 'week' && (
+          <WeekScreen
+            categories={categories}
+            defaultLengthMin={settings.defaultLengthMin}
+            onPlan={() => setPlanning(true)}
+            onOpenTimer={() => setTimerOpen(true)}
+          />
+        )}
         {tab === 'categories' && (
           <Screen title={strings.categories.title}>
             <CategoryManager categories={categories} />

@@ -163,3 +163,73 @@ describe('store settings', () => {
     expect(settings.defaultLengthMin).toBe(60);
   });
 });
+
+describe('store slots', () => {
+  const at = (iso: string) => () => new Date(iso);
+
+  it('starts a running slot for the week of its start time', async () => {
+    const store = createStore(dbName, at('2026-06-04T10:00:00'));
+    const slot = await store.slots.start('cat-a', 60);
+    expect(slot).toMatchObject({ categoryId: 'cat-a', weekStart: '2026-06-01', lengthMin: 60, status: 'running' });
+    expect(new Date(slot.startedAt).getTime()).toBe(new Date('2026-06-04T10:00:00').getTime());
+    expect(await store.slots.running()).toEqual(slot);
+    expect(await store.slots.listForWeek('2026-06-01')).toEqual([slot]);
+  });
+
+  it('allows only one running slot', async () => {
+    const store = createStore(dbName, at('2026-06-04T10:00:00'));
+    await store.slots.start('cat-a', 60);
+    await expect(store.slots.start('cat-b', 60)).rejects.toThrow(/already running/);
+    expect(await store.slots.listForWeek('2026-06-01')).toHaveLength(1);
+  });
+
+  it('allows a new slot once the running one is done or cancelled', async () => {
+    const store = createStore(dbName, at('2026-06-04T10:00:00'));
+    const first = await store.slots.start('cat-a', 60);
+    await store.slots.finish(first.id);
+    const second = await store.slots.start('cat-a', 60);
+    await store.slots.cancel(second.id);
+    await store.slots.start('cat-b', 60);
+    const slots = await store.slots.listForWeek('2026-06-01');
+    expect(slots.map((s) => s.status).sort()).toEqual(['cancelled', 'done', 'running']);
+    for (const s of slots.filter((x) => x.status !== 'running')) expect(s).toHaveProperty('endedAt');
+  });
+
+  it('stamps endedAt with the time of finishing', async () => {
+    let t = new Date('2026-06-04T10:00:00');
+    const store = createStore(dbName, () => t);
+    const s = await store.slots.start('cat-a', 60);
+    t = new Date('2026-06-04T10:50:00');
+    await store.slots.finish(s.id);
+    const [done] = await store.slots.listForWeek('2026-06-01');
+    expect(done).toMatchObject({ status: 'done' });
+    expect(new Date((done as { endedAt: string }).endedAt).getTime()).toBe(t.getTime());
+    expect(await store.slots.running()).toBeUndefined();
+  });
+
+  it('changes the length of the running slot, clamped to 15..240', async () => {
+    const store = createStore(dbName, at('2026-06-04T10:00:00'));
+    const s = await store.slots.start('cat-a', 60);
+    await store.slots.adjustLength(s.id, 15);
+    expect((await store.slots.running())?.lengthMin).toBe(75);
+    await store.slots.adjustLength(s.id, 1000);
+    expect((await store.slots.running())?.lengthMin).toBe(240);
+    await store.slots.adjustLength(s.id, -1000);
+    expect((await store.slots.running())?.lengthMin).toBe(15);
+  });
+
+  it('survives a reopened database', async () => {
+    const first = createStore(dbName, at('2026-06-04T10:00:00'));
+    const s = await first.slots.start('cat-a', 60);
+    first.close();
+    expect(await createStore(dbName).slots.running()).toEqual(s);
+  });
+
+  it('refuses to finish a slot that is not running', async () => {
+    const store = createStore(dbName, at('2026-06-04T10:00:00'));
+    const s = await store.slots.start('cat-a', 60);
+    await store.slots.finish(s.id);
+    await expect(store.slots.finish(s.id)).rejects.toThrow();
+    await expect(store.slots.cancel(s.id)).rejects.toThrow();
+  });
+});

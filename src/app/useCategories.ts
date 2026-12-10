@@ -10,7 +10,6 @@ export const useCategories = (): Category[] | undefined => useLiveQuery(listCate
 export const addCategory = (name: string, color?: ColorKey): Promise<Category> =>
   store.categories.add(name, color);
 export const renameCategory = (id: string, name: string) => store.categories.rename(id, name);
-export const deleteCategory = (id: string) => store.categories.remove(id);
 export const addItem = (id: string, name: string) => store.categories.addItem(id, name);
 export const renameItem = (id: string, index: number, name: string) =>
   store.categories.renameItem(id, index, name);
