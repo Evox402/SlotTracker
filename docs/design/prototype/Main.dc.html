@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SlotTracker</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1C1C1E}a:hover{color:#000}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F6F3; color: #1C1C1E; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+<div style="flex: 1 1 auto; overflow-y: auto; padding: 28px 20px 20px; display: flex; flex-direction: column; gap: 20px">
+
+<!-- WEEK -->
+<sc-if value="{{ isWeek }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 13px; font-weight: 500; color: #5F5F66">Week 50 · Dec 7 – 13 · Thursday</div>
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">{{ doneCount }} of {{ totalCount }} slots done</h1>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ squares }}" as="sq" hint-placeholder-count="5">
+<div style="{{ sq.style }}"></div>
+</sc-for>
+</div>
+<sc-if value="{{ canStart }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ goPick }}" style="height: 64px; border: none; border-radius: 16px; background: #1C1C1E; color: #FFFFFF; font-size: 18px; font-weight: 600">Start a slot</button>
+</sc-if>
+<sc-if value="{{ allDone }}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 17px; font-weight: 600">Week complete. Nice.</div>
+<div style="font-size: 14px; color: #5F5F66">Every planned slot is done. Want more? Add a bonus slot.</div>
+<button onClick="{{ goBonus }}" style="height: 48px; border: 1.5px solid #1C1C1E; border-radius: 12px; background: transparent; font-size: 15px; font-weight: 600">Add bonus slot</button>
+</div>
+</sc-if>
+<sc-if value="{{ isRunningAny }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ goRun }}" style="height: 64px; border: none; border-radius: 16px; background: {{ runColor }}; color: #FFFFFF; font-size: 17px; font-weight: 600">{{ runName }} running · {{ clock }}</button>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 13px; font-weight: 600; color: #5F5F66; text-transform: uppercase; letter-spacing: 0.06em">This week</div>
+<sc-for list="{{ cats }}" as="c" hint-placeholder-count="3">
+<div style="{{ c.rowStyle }}">
+<div style="width: 12px; height: 12px; border-radius: 6px; background: {{ c.color }}; flex: none"></div>
+<div style="flex: 1; font-size: 16px; font-weight: 500">{{ c.name }}</div>
+<div style="font-size: 14px; color: #5F5F66">{{ c.status }}</div>
+</div>
+</sc-for>
+</div>
+<div style="font-size: 13px; color: #5F5F66; text-align: center">{{ lockNote }}</div>
+<button onClick="{{ goPlan }}" style="height: 44px; border: none; background: transparent; font-size: 15px; font-weight: 600; text-decoration: underline">Plan next week</button>
+</div>
+</sc-if>
+
+<!-- PICK CATEGORY -->
+<sc-if value="{{ isPick }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<button onClick="{{ goWeek }}" style="align-self: flex-start; height: 44px; padding: 0; border: none; background: transparent; font-size: 15px; color: #5F5F66">← Back</button>
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">What now?</h1>
+<div style="font-size: 15px; color: #5F5F66">{{ pickHint }}</div>
+<sc-for list="{{ openCats }}" as="c" hint-placeholder-count="3">
+<button onClick="{{ c.pick }}" style="min-height: 88px; border: none; border-radius: 16px; background: {{ c.color }}; color: #FFFFFF; padding: 16px 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left">
+<span style="font-size: 20px; font-weight: 700">{{ c.name }}</span>
+<span style="font-size: 14px; opacity: 0.92">{{ c.left }} · {{ c.itemsLine }}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- SETUP -->
+<sc-if value="{{ isSetup }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<button onClick="{{ goPick }}" style="align-self: flex-start; height: 44px; padding: 0; border: none; background: transparent; font-size: 15px; color: #5F5F66">← Back</button>
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="width: 16px; height: 16px; border-radius: 8px; background: {{ selColor }}"></div>
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">{{ selName }}</h1>
+</div>
+<div style="background: #FFFFFF; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 13px; font-weight: 600; color: #5F5F66; text-transform: uppercase; letter-spacing: 0.06em">Pick one of these</div>
+<sc-for list="{{ selItems }}" as="it" hint-placeholder-count="3">
+<div style="font-size: 17px">{{ it.label }}</div>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; border-radius: 16px; padding: 12px 12px 12px 18px">
+<div style="font-size: 16px; font-weight: 500">Length</div>
+<div style="display: flex; align-items: center; gap: 12px">
+<button aria-label="15 minutes less" onClick="{{ lenDown }}" style="width: 44px; height: 44px; border-radius: 22px; border: 1.5px solid #D4D4D0; background: #FFFFFF; font-size: 20px">−</button>
+<div style="min-width: 64px; text-align: center; font-size: 18px; font-weight: 600">{{ lenLabel }}</div>
+<button aria-label="15 minutes more" onClick="{{ lenUp }}" style="width: 44px; height: 44px; border-radius: 22px; border: 1.5px solid #D4D4D0; background: #FFFFFF; font-size: 20px">+</button>
+</div>
+</div>
+<button onClick="{{ start }}" style="height: 64px; border: none; border-radius: 16px; background: #1C1C1E; color: #FFFFFF; font-size: 18px; font-weight: 600">Start {{ lenLabel }}</button>
+</div>
+</sc-if>
+
+<!-- RUNNING -->
+<sc-if value="{{ isRun }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 20px; align-items: stretch">
+<button onClick="{{ goWeek }}" style="align-self: flex-start; height: 44px; padding: 0; border: none; background: transparent; font-size: 15px; color: #5F5F66">← Week</button>
+<div style="border-radius: 24px; background: {{ runColor }}; color: #FFFFFF; padding: 32px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px">
+<div style="font-size: 17px; font-weight: 600">{{ runName }}</div>
+<div style="font-size: 64px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums">{{ clock }}</div>
+<div style="font-size: 14px; opacity: 0.92">{{ clockNote }}</div>
+</div>
+<div style="background: #FFFFFF; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ runItems }}" as="it" hint-placeholder-count="3">
+<div style="font-size: 16px">{{ it.label }}</div>
+</sc-for>
+</div>
+<button onClick="{{ done }}" style="height: 64px; border: none; border-radius: 16px; background: #1C1C1E; color: #FFFFFF; font-size: 18px; font-weight: 600">Done</button>
+<div style="display: flex; justify-content: space-between">
+<button onClick="{{ cancel }}" style="height: 44px; border: none; background: transparent; font-size: 15px; color: #5F5F66; text-decoration: underline">Cancel · give slot back</button>
+<button onClick="{{ skip }}" style="height: 44px; border: none; background: transparent; font-size: 13px; color: #8A8A90">demo: +15 min</button>
+</div>
+</div>
+</sc-if>
+
+<!-- PLAN -->
+<sc-if value="{{ isPlan }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<button onClick="{{ goWeek }}" style="align-self: flex-start; height: 44px; padding: 0; border: none; background: transparent; font-size: 15px; color: #5F5F66">← Back</button>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 13px; font-weight: 500; color: #5F5F66">Week 51 · Dec 14 – 20</div>
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">Plan your week</h1>
+</div>
+<div style="background: #FFFFFF; border-radius: 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 13px; font-weight: 600; color: #5F5F66; text-transform: uppercase; letter-spacing: 0.06em">Last week</div>
+<div style="font-size: 15px; line-height: 1.45">4 of 5 done · Gaming 2/2 · Project 0/1 · Reading 2/2</div>
+</div>
+<button onClick="{{ sameAsLast }}" style="height: 48px; border: 1.5px solid #1C1C1E; border-radius: 12px; background: transparent; font-size: 15px; font-weight: 600">Same as last week</button>
+<div style="background: #FFFFFF; border-radius: 16px; padding: 4px 12px 4px 18px; display: flex; flex-direction: column">
+<sc-for list="{{ planRows }}" as="p" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 60px; border-bottom: 1px solid #EEEEEA">
+<div style="width: 12px; height: 12px; border-radius: 6px; background: {{ p.color }}"></div>
+<div style="flex: 1; font-size: 16px; font-weight: 500">{{ p.name }}</div>
+<button aria-label="One slot less" onClick="{{ p.dec }}" style="width: 44px; height: 44px; border-radius: 22px; border: 1.5px solid #D4D4D0; background: #FFFFFF; font-size: 20px">−</button>
+<div style="width: 28px; text-align: center; font-size: 18px; font-weight: 600">{{ p.n }}</div>
+<button aria-label="One slot more" onClick="{{ p.inc }}" style="width: 44px; height: 44px; border-radius: 22px; border: 1.5px solid #D4D4D0; background: #FFFFFF; font-size: 20px">+</button>
+</div>
+</sc-for>
+</div>
+<div style="font-size: 13px; color: #5F5F66; text-align: center">Max 3 per category · editable until your first slot starts</div>
+<button onClick="{{ savePlan }}" style="height: 64px; border: none; border-radius: 16px; background: #1C1C1E; color: #FFFFFF; font-size: 18px; font-weight: 600">Plan {{ planTotal }} slots</button>
+</div>
+</sc-if>
+
+<!-- CATEGORIES -->
+<sc-if value="{{ isCats }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">Categories</h1>
+<sc-for list="{{ catCards }}" as="c" hint-placeholder-count="3">
+<div style="background: #FFFFFF; border-radius: 16px; padding: 16px 12px 12px 18px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="width: 12px; height: 12px; border-radius: 6px; background: {{ c.color }}"></div>
+<div style="flex: 1; font-size: 17px; font-weight: 600">{{ c.name }}</div>
+<div style="font-size: 13px; color: #5F5F66">{{ c.count }}/5</div>
+</div>
+<sc-for list="{{ c.items }}" as="it" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; min-height: 44px">
+<div style="flex: 1; font-size: 16px">{{ it.label }}</div>
+<button aria-label="Remove item" onClick="{{ it.remove }}" style="width: 44px; height: 44px; border: none; background: transparent; font-size: 20px; color: #8A8A90">×</button>
+</div>
+</sc-for>
+<sc-if value="{{ c.canAdd }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 8px; padding-top: 4px">
+<label style="position: absolute; left: -9999px" for="add-{{ c.id }}">New item for {{ c.name }}</label>
+<input id="add-{{ c.id }}" value="{{ c.draft }}" onChange="{{ c.onDraft }}" placeholder="Add item…" style="flex: 1; min-width: 0; height: 44px; border: 1.5px solid #D4D4D0; border-radius: 10px; padding: 0 12px; font-size: 15px">
+<button onClick="{{ c.add }}" style="height: 44px; padding: 0 16px; border: none; border-radius: 10px; background: #1C1C1E; color: #FFFFFF; font-size: 15px; font-weight: 600">Add</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<button style="height: 52px; border: 1.5px dashed #B8B8B2; border-radius: 16px; background: transparent; font-size: 15px; font-weight: 600; color: #5F5F66">+ New category</button>
+</div>
+</sc-if>
+
+<!-- SETTINGS -->
+<sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">Settings</h1>
+<div style="background: #FFFFFF; border-radius: 16px; padding: 0 18px; display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; align-items: center; min-height: 56px; border-bottom: 1px solid #EEEEEA"><span style="font-size: 16px">Default slot length</span><span style="font-size: 16px; font-weight: 600">60 min</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; min-height: 56px; border-bottom: 1px solid #EEEEEA"><span style="font-size: 16px">Max slots per category</span><span style="font-size: 16px; font-weight: 600">3</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; min-height: 56px"><span style="font-size: 16px">Week starts</span><span style="font-size: 16px; font-weight: 600">Monday</span></div>
+</div>
+<div style="background: #FFFFFF; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 13px; font-weight: 600; color: #5F5F66; text-transform: uppercase; letter-spacing: 0.06em">Backup</div>
+<div style="font-size: 14px; color: #5F5F66; line-height: 1.45">Your data lives only on this phone. Export a backup now and then.</div>
+<div style="display: flex; gap: 8px">
+<button style="flex: 1; height: 48px; border: none; border-radius: 12px; background: #1C1C1E; color: #FFFFFF; font-size: 15px; font-weight: 600">Export</button>
+<button style="flex: 1; height: 48px; border: 1.5px solid #1C1C1E; border-radius: 12px; background: transparent; font-size: 15px; font-weight: 600">Import</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+
+<!-- TAB BAR -->
+<nav style="flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #FFFFFF; border-top: 1px solid #E6E6E1; padding: 6px 8px 22px">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+<button onClick="{{ t.go }}" style="{{ t.style }}">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ t.icon }}"></path></svg>
+<span style="font-size: 12px; font-weight: 600">{{ t.label }}</span>
+</button>
+</sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      screen: 'week', sel: null, len: 60, running: null, locked: true, bonus: 0,
+      cats: [
+        { id: 'game', name: 'Single Player Games', color: '#2F66D0', items: ['Forza', 'Dark Souls', 'Mario'], planned: 2, done: 1, draft: '' },
+        { id: 'proj', name: 'Project Work', color: '#237A4B', items: ['SlotTracker'], planned: 1, done: 0, draft: '' },
+        { id: 'read', name: 'Reading', color: '#8F5E0F', items: ['Project Hail Mary', 'Atomic Habits'], planned: 2, done: 1, draft: '' }
+      ],
+      plan: { game: 2, proj: 1, read: 2 }
+    };
+  }
+  componentDidMount() { this.tick = setInterval(() => { if (this.state.running) this.forceUpdate(); }, 1000); }
+  componentWillUnmount() { clearInterval(this.tick); }
+  upd(id, f) { this.setState({ cats: this.state.cats.map((c) => (c.id === id ? f(c) : c)) }); }
+  renderVals() {
+    const s = this.state;
+    const go = (screen) => () => this.setState({ screen });
+    const cats = s.cats;
+    const total = cats.reduce((a, c) => a + c.planned, 0);
+    const done = cats.reduce((a, c) => a + c.done, 0);
+    const running = s.running;
+    const runCat = running ? cats.find((c) => c.id === running.id) : null;
+    const open = cats.filter((c) => c.planned - c.done - (running && running.id === c.id ? 1 : 0) > 0);
+    const squares = [];
+    cats.forEach((c) => {
+      for (let i = 0; i < c.planned; i++) {
+        const isDone = i < c.done;
+        const isRun = running && running.id === c.id && i === c.done;
+        squares.push({ d: isDone ? 0 : isRun ? 1 : 2, style: 'width: 52px; height: 52px; border-radius: 12px; box-sizing: border-box; ' + (isDone ? 'background: ' + c.color + ';' : isRun ? 'background: ' + c.color + '; opacity: 0.45;' : 'border: 2.5px solid ' + c.color + ';') });
+      }
+    });
+    squares.sort((a, b) => a.d - b.d);
+    let clock = '', clockNote = '';
+    if (running) {
+      const el = Math.floor((Date.now() - running.at) / 1000);
+      const rem = running.len * 60 - el;
+      const t = Math.abs(rem);
+      const mm = String(Math.floor(t / 60)).padStart(2, '0'), ss = String(t % 60).padStart(2, '0');
+      clock = (rem < 0 ? '+' : '') + mm + ':' + ss;
+      clockNote = rem < 0 ? "Time's up · tap Done when you're finished" : running.len + ' min slot · rings when time is up';
+    }
+    const sel = cats.find((c) => c.id === s.sel);
+    const tabDefs = [
+      { k: 'week', label: 'Week', icon: 'M3 6h18M3 12h18M3 18h18', on: ['week', 'pick', 'setup', 'run', 'plan'] },
+      { k: 'cats', label: 'Categories', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', on: ['cats'] },
+      { k: 'settings', label: 'Settings', icon: 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3', on: ['settings'] }
+    ];
+    const allDone = total > 0 && done === total && !running;
+    return {
+      isWeek: s.screen === 'week', isPick: s.screen === 'pick', isSetup: s.screen === 'setup', isRun: s.screen === 'run',
+      isPlan: s.screen === 'plan', isCats: s.screen === 'cats', isSettings: s.screen === 'settings',
+      doneCount: done, totalCount: total, squares, allDone,
+      canStart: open.length > 0 && !running, isRunningAny: !!running,
+      runColor: runCat ? runCat.color : '#1C1C1E', runName: runCat ? runCat.name : '', clock, clockNote,
+      runItems: runCat ? runCat.items.map((label) => ({ label })) : [],
+      lockNote: s.locked ? 'Plan locked for this week · ' + (total - done) + ' slots left until Sunday' : 'Plan editable until your first slot starts',
+      cats: cats.map((c) => {
+        const left = c.planned - c.done;
+        return { ...c, status: left <= 0 ? 'done ✓' : left + ' of ' + c.planned + ' left', rowStyle: 'display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border-radius: 14px; background: #FFFFFF;' + (left <= 0 ? ' opacity: 0.5;' : '') };
+      }),
+      pickHint: open.length === 1 ? 'Only one left this week, so no decision needed.' : open.length + ' categories left. Pick one.',
+      openCats: open.map((c) => {
+        const left = c.planned - c.done;
+        return { ...c, left: left + (left === 1 ? ' slot left' : ' slots left'), itemsLine: c.items.join(', ') || 'no items', pick: () => this.setState({ sel: c.id, len: 60, screen: 'setup' }) };
+      }),
+      selColor: sel ? sel.color : '#1C1C1E', selName: sel ? sel.name : '',
+      selItems: sel ? sel.items.map((label) => ({ label })) : [],
+      lenLabel: s.len + ' min',
+      lenDown: () => this.setState({ len: Math.max(15, s.len - 15) }),
+      lenUp: () => this.setState({ len: Math.min(240, s.len + 15) }),
+      start: () => this.setState({ running: { id: s.sel, len: s.len, at: Date.now() }, locked: true, screen: 'run' }),
+      done: () => { const id = running.id; this.setState({ running: null, screen: 'week', cats: cats.map((c) => (c.id === id ? { ...c, done: c.done + 1 } : c)) }); },
+      cancel: () => this.setState({ running: null, screen: 'week' }),
+      skip: () => this.setState({ running: { ...running, at: running.at - 15 * 60 * 1000 } }),
+      goWeek: go('week'), goPick: go('pick'), goRun: go('run'), goPlan: go('plan'),
+      goBonus: () => this.setState({ screen: 'pick', cats: cats.map((c, i) => (i === 0 ? { ...c, planned: c.planned + 1 } : c)) }),
+      planRows: cats.map((c) => ({ ...c, n: s.plan[c.id],
+        dec: () => this.setState({ plan: { ...s.plan, [c.id]: Math.max(0, s.plan[c.id] - 1) } }),
+        inc: () => this.setState({ plan: { ...s.plan, [c.id]: Math.min(3, s.plan[c.id] + 1) } }) })),
+      planTotal: Object.values(s.plan).reduce((a, b) => a + b, 0),
+      sameAsLast: () => this.setState({ plan: { game: 2, proj: 1, read: 2 } }),
+      savePlan: () => this.setState({ screen: 'week', locked: false, running: null, cats: cats.map((c) => ({ ...c, planned: s.plan[c.id], done: 0 })) }),
+      catCards: cats.map((c) => ({ id: c.id, name: c.name, color: c.color, count: c.items.length, canAdd: c.items.length < 5, draft: c.draft,
+        items: c.items.map((label, i) => ({ label, remove: () => this.upd(c.id, (x) => ({ ...x, items: x.items.filter((_, j) => j !== i) })) })),
+        onDraft: (e) => { const v = e.target.value; this.upd(c.id, (x) => ({ ...x, draft: v })); },
+        add: () => this.upd(c.id, (x) => (x.draft.trim() && x.items.length < 5 ? { ...x, items: [...x.items, x.draft.trim()], draft: '' } : x)) })),
+      tabs: tabDefs.map((t) => ({ ...t, go: go(t.k), style: 'height: 56px; border: none; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: ' + (t.on.indexOf(s.screen) >= 0 ? '#1C1C1E' : '#8A8A90') + ';' }))
+    };
+  }
+}
+</script>
+</body>
+</html>
