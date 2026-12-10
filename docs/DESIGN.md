@@ -1,6 +1,6 @@
 # DESIGN: SlotTracker
 
-> The agreed UI. The prototype in `docs/design/prototype/` is the visual reference; this file is the
+> The agreed UI. The prototype in `docs/design/source/` is the visual reference; this file is the
 > contract the validator checks screenshots against. Features update it via `/design #N`.
 > `docs/PRD.md` wins where it and the prototype differ.
 
@@ -15,11 +15,19 @@ Rejected directions (prototype files kept as an archive):
 - C · Focus dark (`Focus*`): its one-tap tiles were adopted, but it gives no overview.
 - D · Pace (`Pace*`): its overview was adopted, but its bottom-sheet pick costs a tap.
 
-**Prototype:** `docs/design/prototype/Mix.dc.html`, on the claude.ai design canvas
+**Prototype:** `docs/design/source/Mix.dc.html`, on the claude.ai design canvas
 (https://claude.ai/artifact/DmXcED2VvVRuhR2VkLBHFZ, board "E · Pace + Focus", press Play). The `.dc.html` files
 need the canvas runtime and don't open standalone in a browser. Read them for structure and exact values; the
 screenshots in `docs/design/screens/` show how they render. To click through it from a cloud session, use the
 `anthropic-skills:artifact-emulator` skill on that artifact (needs the claude.ai artifacts connector); otherwise use the screenshots.
+
+## Source & viewports
+- **Design source:** `docs/design/source/` (claude.ai Design canvas files; `Mix.dc.html` is direction E). They need the
+  canvas runtime: read them for structure and exact values; the screenshots show how they render.
+- **Live design:** the canvas linked above. Open it with the `artifact-emulator` skill to click through a flow, if this
+  session has it. The screenshots are the reference either way.
+- **Viewports:** mobile 390×844 only (phone app, PRD). Screenshots, e2e tests and the validator use exactly this.
+  States marked "none (prototype only)" have no screenshot; for them, the description in words is the reference.
 
 ## Tokens
 The prototype keeps these in its theme object (`t` in `Mix.dc.html`). Ticket #1 ports them into the Tailwind theme
@@ -63,21 +71,21 @@ Light/dark: both, following the system setting. Fonts: Manrope, bundled so the a
   | State | What the user sees | Screenshots |
   |---|---|---|
   | empty | Title, a short hint "Add 1–6 areas you want to spend time on", "+ New category", "Next" disabled | none (per PRD) |
-  | populated | Category cards, "Next" enabled | like [Categories](design/screens/5-categories.png) |
+  | populated | Category cards, "Next" enabled | like [Categories](design/screens/categories-mobile.png) |
 
 - **Interactions:** "+ New category" → inline name field + colour picker (6 swatches, used ones disabled) → card appears. "Next" → Plan step. "Plan N slots" → home.
 - **Accessibility:** colour swatches are radio buttons with colour names as labels.
 
 ### Week (home)
 - **Purpose / stories:** see pace and progress, start a slot with one tap · PRD stories 3, 4, 5, 6
-- **Prototype:** `docs/design/prototype/Mix.dc.html` (screen `home`)
+- **Prototype:** `docs/design/source/Mix.dc.html` (screen `home`)
 - **Layout:** header (week label · "Plan next week" pill on Sundays) → pace card → Mo–Su strip (7 cells; past days white, today navy, future dashed; a dot per done slot in the category colour) → "What now?" + full-width tiles (name, "n left", items joined by " · ") + caption "Tap to start · 60 min (adjust while running)" → "Done" chips. Desktop: same column, max width ~480px, centred.
 - **States:**
 
   | State | What the user sees | Screenshots |
   |---|---|---|
-  | populated | Pace "3 slots left, 4 days to go", strip, 3 tiles, Done chips | [mobile](design/screens/1-home.png) |
-  | running | The tiles are replaced by a "<Category> running · mm:ss" bar in the category colour | [mobile](design/screens/3-home-running.png) |
+  | populated | Pace "3 slots left, 4 days to go", strip, 3 tiles, Done chips | [mobile](design/screens/week-mobile.png) |
+  | running | The tiles are replaced by a "<Category> running · mm:ss" bar in the category colour | [mobile](design/screens/week-running-mobile.png) |
   | one left | The heading reads "Only one left. No decision needed." with a single tile | none (prototype only) |
   | week complete | The pace card says "Every slot done", plus a card "Week complete." with "Add bonus slot" | none (prototype only) |
   | no plan | The pace card is replaced by "No plan for this week" + primary "Plan this week" | none (per PRD) |
@@ -93,7 +101,7 @@ Light/dark: both, following the system setting. Fonts: Manrope, bundled so the a
 
   | State | What the user sees | Screenshots |
   |---|---|---|
-  | running | Countdown, ring shrinking | [mobile](design/screens/2-timer.png) |
+  | running | Countdown, ring shrinking | [mobile](design/screens/timer-mobile.png) |
   | overtime | "+mm:ss", "Time's up · tap Done", ring empty | none (prototype: "demo: +15 min") |
 
 - **Interactions:** ±15 changes the length (15–240). Done → home with an updated count, dot and pace. Cancel → home, nothing counted. Vibrate + sound once at 0 while the app is open. The "demo: +15 min" button is prototype-only.
@@ -107,7 +115,7 @@ Light/dark: both, following the system setting. Fonts: Manrope, bundled so the a
 
   | State | What the user sees | Screenshots |
   |---|---|---|
-  | editable | As described | [mobile](design/screens/4-plan.png) |
+  | editable | As described | [mobile](design/screens/plan-mobile.png) |
   | no previous week | No recap card, no "Same as last week" | none (per PRD) |
   | locked | Steppers disabled, primary replaced by "Locked for this week" | none (per PRD) |
 
@@ -122,7 +130,7 @@ Light/dark: both, following the system setting. Fonts: Manrope, bundled so the a
 
   | State | What the user sees | Screenshots |
   |---|---|---|
-  | populated | 3 categories | [mobile](design/screens/5-categories.png) |
+  | populated | 3 categories | [mobile](design/screens/categories-mobile.png) |
   | full | "Add item" hidden at 5/5; "+ New category" disabled at 6 | none (per PRD) |
   | delete refused | Message "Has open slots this week — delete after this week" | none (per PRD) |
 
@@ -137,7 +145,7 @@ Light/dark: both, following the system setting. Fonts: Manrope, bundled so the a
 
   | State | What the user sees | Screenshots |
   |---|---|---|
-  | populated | As described | [mobile](design/screens/6-settings.png) |
+  | populated | As described | [mobile](design/screens/settings-mobile.png) |
   | import error | An inline error under Backup naming the problem; data unchanged | none (per PRD) |
 
 - **Interactions:** length and max open steppers (15-min steps, 1–5). Import → confirm "Replaces all current data" → file picker.
@@ -162,5 +170,4 @@ the app with a running slot shows home with the running bar.
 ## Design decisions & PRD changes
 - One tap starts a slot. The length is adjusted on the Timer, not before, so the tile tap costs nothing extra; a mis-tap is undone by Cancel.
 - Category colours were darkened for AA contrast with white text (blue `#2F66D0`, green `#237A4B`, amber `#8F5E0F`).
-- Screenshots exist for mobile only and for the prototype's states. Desktop and the "none" states above are specified in words. The validator compares against this file plus the PRD.
 - No PRD changes came out of the design.
