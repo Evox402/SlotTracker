@@ -2,13 +2,13 @@
 
 ## What it is
 With no data the app opens on "Create your categories". The user types a name, taps Add and sees it listed (stored in
-IndexedDB). "Next" (enabled with at least one category) leaves setup for the 3-tab shell (Week, Categories, Settings;
-placeholders for now). Settings shows `Storage: persistent` or `Storage: may be cleared` (result of
+IndexedDB). "Next" (enabled with at least one category) opens the plan step; saving the plan opens the 3-tab shell (Week, Categories,
+Settings), see plan-week.md. Settings shows `Storage: persistent` or `Storage: may be cleared` (result of
 `navigator.storage.persist()` at start). The app follows the system light/dark setting, is an installable PWA and works
 offline after the first load.
 
 ## How to get there (user's view)
-Open `http://localhost:4173/SlotTracker/` with empty storage. Type a name in "Category name", tap "Add". After "Next",
+Open `http://localhost:4173/SlotTracker/` with empty storage. Tap "+ New category", type a name, tap "Add category". After "Next" and "Plan N slots",
 use the bottom tabs.
 
 ## Driving it

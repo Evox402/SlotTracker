@@ -1,16 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { addCategory, finishSetupWithPlan } from './helpers';
 
 test('first run: add a category and it survives a reload', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Create your categories' })).toBeVisible();
 
-  await page.getByLabel('Category name').fill('Reading');
-  await page.getByRole('button', { name: 'Add' }).click();
-  await expect(page.getByRole('list', { name: 'Your categories' }).getByText('Reading')).toBeVisible();
+  await addCategory(page, 'Reading');
+  await expect(page.getByRole('list', { name: 'Your categories' }).getByText('Reading', { exact: true })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole('list', { name: 'Your categories' }).getByText('Reading')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Your categories' }).getByText('Reading', { exact: true })).toBeVisible();
 });
 
 test('shows an error when saving a category fails', async ({ page }) => {
@@ -24,17 +24,17 @@ test('shows an error when saving a category fails', async ({ page }) => {
       return request;
     };
   });
+  await page.getByRole('button', { name: '+ New category' }).click();
   await page.getByLabel('Category name').fill('Reading');
-  await page.getByRole('button', { name: 'Add' }).click();
+  await page.getByRole('button', { name: 'Add category' }).click();
   await expect(page.getByRole('alert')).toHaveText('Could not save the category. Please try again.');
   await expect(page.getByLabel('Category name')).toHaveValue('Reading');
 });
 
-test('Next opens the 3-tab shell and Settings shows the storage status', async ({ page }) => {
+test('Next, then saving the plan, opens the 3-tab shell and Settings shows the storage status', async ({ page }) => {
   await page.goto('./');
-  await page.getByLabel('Category name').fill('Reading');
-  await page.getByRole('button', { name: 'Add' }).click();
-  await page.getByRole('button', { name: 'Next' }).click();
+  await addCategory(page, 'Reading');
+  await finishSetupWithPlan(page);
 
   const tabs = page.getByRole('navigation', { name: 'Main' });
   await expect(tabs.getByRole('button')).toHaveText(['Week', 'Categories', 'Settings']);
@@ -47,9 +47,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`no axe violations on the setup screen (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.goto('./');
-    await page.getByLabel('Category name').fill('Reading');
-    await page.getByRole('button', { name: 'Add' }).click();
-    await expect(page.getByText('Reading')).toBeVisible();
+    await addCategory(page, 'Reading');
+    await expect(page.getByText('Reading', { exact: true })).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });
@@ -57,9 +56,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`no axe violations in the shell (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.goto('./');
-    await page.getByLabel('Category name').fill('Reading');
-    await page.getByRole('button', { name: 'Add' }).click();
-    await page.getByRole('button', { name: 'Next' }).click();
+    await addCategory(page, 'Reading');
+    await finishSetupWithPlan(page);
     for (const tab of ['Week', 'Categories', 'Settings']) {
       await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: tab }).click();
       const results = await new AxeBuilder({ page }).analyze();
@@ -86,9 +84,8 @@ test('works offline after the first load', async ({ page, context }) => {
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Create your categories' })).toBeVisible();
-  await page.getByLabel('Category name').fill('Offline read');
-  await page.getByRole('button', { name: 'Add' }).click();
-  await expect(page.getByText('Offline read')).toBeVisible();
+  await addCategory(page, 'Offline read');
+  await expect(page.getByText('Offline read', { exact: true })).toBeVisible();
 });
 
 test('page.clock controls time in the app (harness for later tickets)', async ({ page }) => {

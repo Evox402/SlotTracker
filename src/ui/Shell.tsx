@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useStorageStatus } from '../app/persistence';
-import type { Category } from '../store/store';
+import type { Category, Settings } from '../store/store';
 import { strings } from '../strings';
-import { CategoryList } from './CategoryList';
+import { currentWeek, usePlan } from '../app/usePlan';
+import { CategoryManager } from './CategoryManager';
+import { PlanScreen } from './PlanScreen';
+import { WeekScreen } from './WeekScreen';
 
 type Tab = 'week' | 'categories' | 'settings';
 const TABS: Tab[] = ['week', 'categories', 'settings'];
@@ -32,19 +35,31 @@ function SettingsScreen() {
   );
 }
 
-export function Shell({ categories }: { categories: Category[] }) {
+export function Shell({ categories, settings }: { categories: Category[]; settings: Settings }) {
   const [tab, setTab] = useState<Tab>('week');
+  const [planning, setPlanning] = useState(false);
+  const weekStart = currentWeek();
+  const { loading, plan } = usePlan(weekStart);
+  if (planning) {
+    if (loading) return null;
+    return (
+      <PlanScreen
+        weekStart={weekStart}
+        categories={categories}
+        plan={plan}
+        max={settings.maxPerCategory}
+        onBack={() => setPlanning(false)}
+        onSaved={() => setPlanning(false)}
+      />
+    );
+  }
   return (
     <div className="mx-auto flex min-h-dvh max-w-app flex-col">
       <main className="flex-1 px-page pt-8 pb-6">
-        {tab === 'week' && (
-          <Screen title={strings.week.title}>
-            <p className="text-muted">{strings.week.placeholder}</p>
-          </Screen>
-        )}
+        {tab === 'week' && <WeekScreen onPlan={() => setPlanning(true)} />}
         {tab === 'categories' && (
           <Screen title={strings.categories.title}>
-            <CategoryList categories={categories} />
+            <CategoryManager categories={categories} />
           </Screen>
         )}
         {tab === 'settings' && <SettingsScreen />}

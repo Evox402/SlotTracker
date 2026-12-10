@@ -1,21 +1,9 @@
 import Dexie, { type EntityTable } from 'dexie';
-import { COLOR_KEYS, MAX_CATEGORIES, type ColorKey } from '../domain/palette';
+import { COLOR_KEYS, MAX_CATEGORIES, MAX_ITEMS, type ColorKey } from '../domain/palette';
+import type { Category, Settings, WeekPlan } from '../domain/types';
+import type { WeekKey } from '../domain/week';
 
-export interface Category {
-  id: string;
-  name: string;
-  color: ColorKey;
-  items: string[];
-  order: number;
-  archivedAt?: string;
-}
-
-export interface Settings {
-  id: 'settings';
-  defaultLengthMin: number;
-  maxPerCategory: number;
-  setupDone: boolean;
-}
+export type { Category, Settings, WeekPlan } from '../domain/types';
 
 const DEFAULT_SETTINGS: Settings = {
   id: 'settings',
@@ -24,38 +12,88 @@ const DEFAULT_SETTINGS: Settings = {
   setupDone: false,
 };
 
+function cleanName(raw: string, message: string): string {
+  const name = raw.trim();
+  if (!name) throw new Error(message);
+  return name;
+}
+
 class SlotTrackerDb extends Dexie {
   categories!: EntityTable<Category, 'id'>;
   settings!: EntityTable<Settings, 'id'>;
+  plans!: EntityTable<WeekPlan, 'weekStart'>;
 
   constructor(name: string) {
     super(name);
     this.version(1).stores({ categories: 'id, order', settings: 'id' });
+    this.version(2).stores({ categories: 'id, order', settings: 'id', plans: 'weekStart' });
   }
 }
 
 export function createStore(dbName = 'slottracker') {
   const db = new SlotTrackerDb(dbName);
 
+  const activeCategories = () => db.categories.filter((c) => !c.archivedAt).toArray();
+
+  const editItems = (id: string, change: (items: string[]) => string[]) =>
+    db.transaction('rw', db.categories, async () => {
+      const category = await db.categories.get(id);
+      if (!category) throw new Error('Unknown category');
+      await db.categories.update(id, { items: change(category.items) });
+    });
+
   return {
     categories: {
-      list: () => db.categories.orderBy('order').toArray(),
+      /** Active (not deleted) categories in display order. */
+      list: () => db.categories.orderBy('order').filter((c) => !c.archivedAt).toArray(),
 
-      async add(rawName: string): Promise<Category> {
-        const name = rawName.trim();
-        if (!name) throw new Error('A category needs a name');
+      async add(rawName: string, color?: ColorKey): Promise<Category> {
+        const name = cleanName(rawName, 'A category needs a name');
         return db.transaction('rw', db.categories, async () => {
-          const existing = await db.categories.toArray();
+          const existing = await activeCategories();
           if (existing.length >= MAX_CATEGORIES) {
             throw new Error(`At most ${MAX_CATEGORIES} categories`);
           }
           const used = new Set(existing.map((c) => c.color));
-          const color = COLOR_KEYS.find((k) => !used.has(k)) ?? COLOR_KEYS[0];
-          const order = existing.reduce((max, c) => Math.max(max, c.order + 1), 0);
-          const category: Category = { id: crypto.randomUUID(), name, color, items: [], order };
+          if (color && used.has(color)) throw new Error('Colour already used');
+          const chosen = color ?? COLOR_KEYS.find((k) => !used.has(k)) ?? COLOR_KEYS[0];
+          const order = (await db.categories.toArray()).reduce((max, c) => Math.max(max, c.order + 1), 0);
+          const category: Category = { id: crypto.randomUUID(), name, color: chosen, items: [], order };
           await db.categories.add(category);
           return category;
         });
+      },
+
+      async rename(id: string, rawName: string): Promise<void> {
+        const name = cleanName(rawName, 'A category needs a name');
+        await db.categories.update(id, { name });
+      },
+
+      /** Soft delete (ADR: past weeks keep the name). Frees the colour and the slot in the 6. */
+      async remove(id: string): Promise<void> {
+        await db.categories.update(id, { archivedAt: new Date().toISOString() });
+      },
+
+      addItem: (id: string, rawName: string) =>
+        editItems(id, (items) => {
+          const item = cleanName(rawName, 'An item needs a name');
+          if (items.length >= MAX_ITEMS) throw new Error(`At most ${MAX_ITEMS} items`);
+          return [...items, item];
+        }),
+
+      renameItem: (id: string, index: number, rawName: string) =>
+        editItems(id, (items) => {
+          const item = cleanName(rawName, 'An item needs a name');
+          return items.map((existing, i) => (i === index ? item : existing));
+        }),
+
+      removeItem: (id: string, index: number) =>
+        editItems(id, (items) => items.filter((_, i) => i !== index)),
+    },
+    plans: {
+      get: (weekStart: WeekKey): Promise<WeekPlan | undefined> => db.plans.get(weekStart),
+      async put(plan: WeekPlan): Promise<void> {
+        await db.plans.put(plan);
       },
     },
     settings: {

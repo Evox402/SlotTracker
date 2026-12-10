@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { weekStartOf } from './week';
+import { daysLeft, weekRange, weekStartOf } from './week';
 
 describe('weekStartOf', () => {
   it('returns the same Monday for a Monday', () => {
@@ -27,5 +27,22 @@ describe('weekStartOf', () => {
   it('handles the fall-back week (Europe/Berlin, Sun 2026-10-25 has 25 h)', () => {
     expect(weekStartOf(new Date(2026, 9, 25, 23, 30))).toBe('2026-10-19');
     expect(weekStartOf(new Date(2026, 9, 26, 0, 30))).toBe('2026-10-26');
+  });
+});
+
+describe('daysLeft', () => {
+  it.each([
+    [new Date(2026, 5, 1, 0, 0), 7],
+    [new Date(2026, 5, 4, 10, 0), 4],
+    [new Date(2026, 5, 7, 23, 59), 1],
+  ])('%s -> %i (today counts)', (date, expected) => {
+    expect(daysLeft(date)).toBe(expected);
+  });
+});
+
+describe('weekRange', () => {
+  it('runs Monday to Sunday', () => {
+    const { start, end } = weekRange('2026-06-01');
+    expect([start.getMonth(), start.getDate(), end.getMonth(), end.getDate()]).toEqual([5, 1, 5, 7]);
   });
 });
