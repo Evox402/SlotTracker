@@ -1,0 +1,8 @@
+# Feature map
+
+One file per user-facing feature: **What it is · How to get there · Driving it · Proof · Gotchas**.
+With the tests, this map is the living spec. Update it in every ticket that changes behaviour.
+
+| Feature | File | Flows |
+|---|---|---|
+| First run: create categories, app shell, storage, offline/PWA | [first-run.md](first-run.md) | `first-run`, `shell`, `offline` |

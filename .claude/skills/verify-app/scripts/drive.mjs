@@ -1,0 +1,119 @@
+#!/usr/bin/env node
+// Usage: node drive.mjs <flow> <mobile|desktop> <evidenceDir> [--scheme light|dark] [--url http://localhost:4173/SlotTracker/]
+// Prints one JSON summary line. Exit code 1 when a step fails or the page logged console errors / failed requests.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium, devices } from '@playwright/test';
+
+const [flow, viewportName, evidenceDir, ...rest] = process.argv.slice(2);
+const opt = (name, fallback) => {
+  const i = rest.indexOf(`--${name}`);
+  return i >= 0 ? rest[i + 1] : fallback;
+};
+const baseURL = opt('url', 'http://localhost:4173/SlotTracker/');
+const scheme = opt('scheme', 'light');
+
+const VIEWPORTS = {
+  // deviceScaleFactor 1: evidence stays small (390 px wide), cheap for the validator to read and readable in PRs.
+  mobile: { ...devices['Pixel 5'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true },
+  desktop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
+};
+
+const flows = {
+  // AC1: first-run screen, add "Reading", still there after reload.
+  async 'first-run'({ page, shot }) {
+    await page.goto(baseURL);
+    await page.getByRole('heading', { name: 'Create your categories' }).waitFor();
+    await shot('ac1-empty');
+    await page.getByLabel('Category name').fill('Reading');
+    await page.getByRole('button', { name: 'Add' }).click();
+    const list = page.getByRole('list', { name: 'Your categories' });
+    await list.getByText('Reading').waitFor();
+    await shot('ac1-added');
+    await page.reload();
+    await list.getByText('Reading').waitFor();
+    await shot('ac1-after-reload');
+  },
+
+  // 3-tab shell, Settings shows the storage status.
+  async shell({ page, shot }) {
+    await page.goto(baseURL);
+    await page.getByLabel('Category name').fill('Reading');
+    await page.getByRole('button', { name: 'Add' }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    const tabs = page.getByRole('navigation', { name: 'Main' });
+    for (const name of ['Week', 'Categories', 'Settings']) {
+      await tabs.getByRole('button', { name }).click();
+      await shot(`shell-${name.toLowerCase()}`);
+    }
+    await page.getByText(/Storage: (persistent|may be cleared)/).waitFor();
+  },
+
+  // Offline after first load: reload without network, add a category.
+  async offline({ page, context, shot }) {
+    await page.goto(baseURL);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    // Let fonts and precaching finish so the reload doesn't abort in-flight requests.
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForLoadState('networkidle');
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await context.setOffline(true);
+    await page.reload();
+    await page.getByRole('heading', { name: 'Create your categories' }).waitFor();
+    await shot('offline-reload');
+    await page.getByLabel('Category name').fill('Offline read');
+    await page.getByRole('button', { name: 'Add' }).click();
+    await page.getByText('Offline read').waitFor();
+    await shot('offline-added');
+  },
+};
+
+if (!flows[flow] || !VIEWPORTS[viewportName] || !evidenceDir) {
+  console.error(`usage: drive.mjs <${Object.keys(flows).join('|')}> <mobile|desktop> <evidenceDir> [--scheme light|dark] [--url ...]`);
+  process.exit(2);
+}
+
+mkdirSync(evidenceDir, { recursive: true });
+// Playwright's own Chromium first; Chrome for Testing ($CHROME_PATH) as the fallback.
+// In the cloud sandbox the bundled browser is not installed, so $CHROME_PATH is what works.
+async function launch() {
+  try {
+    return await chromium.launch();
+  } catch {
+    return chromium.launch({ executablePath: process.env.CHROME_PATH });
+  }
+}
+
+const browser = await launch();
+const context = await browser.newContext({ ...VIEWPORTS[viewportName], colorScheme: scheme });
+const page = await context.newPage();
+const consoleErrors = [];
+const failedRequests = [];
+page.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text()));
+page.on('pageerror', (e) => consoleErrors.push(String(e)));
+page.on('requestfailed', (r) => failedRequests.push(`${r.url()} ${r.failure()?.errorText}`));
+page.on('response', (r) => r.status() >= 400 && failedRequests.push(`${r.url()} ${r.status()}`));
+
+const screenshots = [];
+const shot = async (name) => {
+  const file = join(evidenceDir, `${name}-${viewportName}-${scheme}.png`);
+  await page.screenshot({ path: file }); // viewport-sized; scroll first if a criterion is below the fold
+  screenshots.push(file);
+};
+
+let error = null;
+try {
+  await flows[flow]({ page, context, shot });
+} catch (e) {
+  error = String(e);
+  await shot(`FAILED-${flow}`).catch(() => {});
+}
+await browser.close();
+
+// Requests failing because we went offline (or the reload aborted in-flight ones) are expected in the offline flow.
+const requests = flow === 'offline' ? failedRequests.filter((r) => !/ERR_INTERNET_DISCONNECTED|ERR_ABORTED/.test(r)) : failedRequests;
+const ok = !error && consoleErrors.length === 0 && requests.length === 0;
+console.log(JSON.stringify({ flow, viewport: viewportName, scheme, ok, error, consoleErrors, failedRequests: requests, screenshots }));
+process.exit(ok ? 0 : 1);
