@@ -30,7 +30,7 @@ class SlotTrackerDb extends Dexie {
   }
 }
 
-export function createStore(dbName = 'slottracker') {
+export function createStore(dbName = 'slottracker', now: () => Date = () => new Date()) {
   const db = new SlotTrackerDb(dbName);
 
   const activeCategories = () => db.categories.filter((c) => !c.archivedAt).toArray();
@@ -71,7 +71,7 @@ export function createStore(dbName = 'slottracker') {
 
       /** Soft delete (ADR: past weeks keep the name). Frees the colour and the slot in the 6. */
       async remove(id: string): Promise<void> {
-        await db.categories.update(id, { archivedAt: new Date().toISOString() });
+        await db.categories.update(id, { archivedAt: now().toISOString() });
       },
 
       addItem: (id: string, rawName: string) =>

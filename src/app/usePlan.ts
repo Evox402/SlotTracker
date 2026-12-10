@@ -16,7 +16,7 @@ export function usePlan(weekStart: WeekKey): { loading: boolean; plan: WeekPlan 
   return { loading: !result, plan: result?.plan };
 }
 
-/** Replaces the plan of a week. Only active categories get an allocation. */
+/** Replaces the plan of a week. */
 export function savePlan(weekStart: WeekKey, allocations: Record<string, number>): Promise<void> {
   return store.plans.put({ weekStart, allocations, bonus: {} });
 }

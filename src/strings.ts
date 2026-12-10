@@ -57,7 +57,6 @@ export const strings = {
     editPlan: 'Edit plan',
     left: (n: number, days: number) =>
       `${n} ${n === 1 ? 'slot' : 'slots'} left, ${days} ${days === 1 ? 'day' : 'days'} to go`,
-    allDone: 'Every slot done',
     doneOf: (done: number, planned: number) => `${done} of ${planned} done`,
     whatNow: 'What now?',
     tilesLabel: 'Open slots per category',

@@ -67,7 +67,7 @@ const flows = {
     await addCategory(page, 'Reading', 'Teal');
     await shot('ac2-added-teal');
     await page.getByRole('button', { name: '+ New category' }).click();
-    await page.getByLabel('Teal', { exact: true }).isDisabled();
+    if (!(await page.getByLabel('Teal', { exact: true }).isDisabled())) throw new Error('Teal should be disabled once taken');
     await shot('ac2-teal-taken');
     await page.getByRole('button', { name: 'Cancel' }).click();
     for (const n of ['Running', 'Coding', 'Four', 'Five', 'Six']) await addCategory(page, n);
@@ -77,6 +77,8 @@ const flows = {
       await page.getByRole('button', { name: 'Add item to Reading' }).click();
     }
     await page.getByLabel('New item for Reading').waitFor({ state: 'detached' });
+    await page.getByRole('list', { name: 'Your categories' }).getByRole('listitem').first().scrollIntoViewIfNeeded();
+    await page.getByText('5/5').first().scrollIntoViewIfNeeded().catch(() => {});
     await shot('ac3-five-items');
     for (const n of ['Four', 'Five', 'Six']) {
       await page.getByRole('button', { name: `Delete ${n}` }).click();

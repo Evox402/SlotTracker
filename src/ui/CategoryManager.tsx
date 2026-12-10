@@ -96,7 +96,7 @@ function NewCategoryForm({
   );
 }
 
-function CategoryCard({ category, run }: { category: Category; run: (action: Promise<unknown>) => void }) {
+function CategoryCard({ category, run }: { category: Category; run: (action: Promise<unknown>, onSaved?: () => void) => void }) {
   const [item, setItem] = useState('');
   const [confirming, setConfirming] = useState(false);
   const full = category.items.length >= MAX_ITEMS;
@@ -104,8 +104,9 @@ function CategoryCard({ category, run }: { category: Category; run: (action: Pro
   function submitItem(e: FormEvent) {
     e.preventDefault();
     if (!item.trim()) return;
-    run(addItem(category.id, item));
-    setItem('');
+    // Keep the typed text if saving fails; don't wipe text typed meanwhile.
+    const submitted = item;
+    run(addItem(category.id, submitted), () => setItem((now) => (now === submitted ? '' : now)));
   }
 
   return (
@@ -123,7 +124,7 @@ function CategoryCard({ category, run }: { category: Category; run: (action: Pro
       {category.items.length > 0 && (
         <ul className="flex flex-col">
           {category.items.map((name, index) => (
-            <li key={index} className="flex items-center gap-2">
+            <li key={`${index}-${name}`} className="flex items-center gap-2">
               <InlineEdit
                 value={name}
                 label={t.renameItem(name)}
@@ -154,12 +155,11 @@ function CategoryCard({ category, run }: { category: Category; run: (action: Pro
             onChange={(e) => setItem(e.target.value)}
             maxLength={60}
             placeholder={t.itemPlaceholder}
-            className="min-h-target min-w-0 flex-1 rounded-card border border-line bg-bg px-4 text-ink placeholder:text-muted"
+            className="min-h-target min-w-0 flex-1 rounded-card border border-line bg-card px-4 text-ink placeholder:text-muted"
           />
           <button
             type="submit"
             aria-label={t.addItemTo(category.name)}
-            disabled={!item.trim()}
             className="min-h-target rounded-pill bg-ink px-5 font-bold text-bg disabled:opacity-50"
           >
             {t.addItem}
@@ -206,9 +206,9 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
   const [error, setError] = useState<string>();
   const full = categories.length >= MAX_CATEGORIES;
 
-  function run(action: Promise<unknown>) {
+  function run(action: Promise<unknown>, onSaved?: () => void) {
     setError(undefined);
-    action.catch(() => setError(t.saveFailed));
+    action.then(onSaved, () => setError(t.saveFailed));
   }
 
   return (

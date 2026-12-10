@@ -10,7 +10,7 @@ export function SetupScreen({ categories, settings }: { categories: Category[]; 
   const [step, setStep] = useState<'categories' | 'plan'>('categories');
   const [error, setError] = useState<string>();
   const weekStart = currentWeek();
-  const { plan } = usePlan(weekStart);
+  const { loading, plan } = usePlan(weekStart);
 
   async function done() {
     try {
@@ -21,6 +21,8 @@ export function SetupScreen({ categories, settings }: { categories: Category[]; 
   }
 
   if (step === 'plan') {
+    // PlanScreen seeds its steppers once, so wait for the stored plan.
+    if (loading) return null;
     return (
       <>
         <PlanScreen

@@ -22,15 +22,15 @@ export function WeekScreen({ onPlan }: { onPlan: () => void }) {
         <>
           <section className="flex flex-col gap-2 rounded-card bg-pace p-5 text-white">
             <p className="text-hero font-extrabold">
-              {view.left === 0 ? t.allDone : t.left(view.left, view.daysLeft)}
+              {t.left(view.left, view.daysLeft)}
             </p>
-            <div className="h-2 overflow-hidden rounded-pill bg-[#2c3b55]">
+            <div className="h-2 overflow-hidden rounded-pill bg-pace-track">
               <div
                 className="h-full rounded-pill bg-pace-bar"
                 style={{ width: `${(view.done / view.planned) * 100}%` }}
               />
             </div>
-            <p className="text-small text-[#c9d3e3]">{t.doneOf(view.done, view.planned)}</p>
+            <p className="text-small text-pace-muted">{t.doneOf(view.done, view.planned)}</p>
           </section>
           <h2 className="font-extrabold">{t.whatNow}</h2>
           <ul aria-label={t.tilesLabel} className="flex flex-col gap-2">
@@ -39,8 +39,10 @@ export function WeekScreen({ onPlan }: { onPlan: () => void }) {
                 key={category.id}
                 className={`flex flex-col gap-1 rounded-card p-5 text-white ${dotColor[category.color]}`}
               >
-                <p className="text-tile font-extrabold">{category.name}</p>
-                <p className="font-bold">{t.tileLeft(open)}</p>
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="text-tile font-extrabold">{category.name}</p>
+                  <p className="shrink-0 font-bold">{t.tileLeft(open)}</p>
+                </div>
                 {category.items.length > 0 && <p className="text-small">{category.items.join(' · ')}</p>}
               </li>
             ))}

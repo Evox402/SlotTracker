@@ -64,7 +64,12 @@ test('categories: colours are unique, 7th disabled, items, rename and delete per
 
   // finish setup, then manage on the Categories tab
   await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByRole('button', { name: /^Plan \d+ slots?$/ }).click();
+  await page.getByRole('button', { name: 'One slot more for One' }).click();
+  await page.getByRole('button', { name: 'One slot more for Three' }).click({ clickCount: 2 });
+  await page.getByRole('button', { name: 'Plan 3 slots' }).click();
+  const tiles = page.getByRole('list', { name: 'Open slots per category' });
+  await expect(tiles.getByText('Three', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^3 slots left/)).toBeVisible();
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Categories' }).click();
 
   for (const i of ['a', 'b', 'c', 'd', 'e']) {
@@ -98,9 +103,11 @@ test('categories: colours are unique, 7th disabled, items, rename and delete per
   await check();
   await expect(page.getByRole('button', { name: '+ New category' })).toBeEnabled(); // 5 left
 
-  // gone from Plan and home too
+  // gone from home (tile and its slots) and Plan too
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Week' }).click();
-  await page.getByRole('button', { name: 'Plan this week' }).click();
+  await expect(tiles.getByText('Three', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/^1 slot left/)).toBeVisible();
+  await page.getByRole('button', { name: 'Edit plan' }).click();
   await expect(page.getByRole('list', { name: 'Slots per category' }).getByText('Three', { exact: true })).toHaveCount(0);
 });
 
