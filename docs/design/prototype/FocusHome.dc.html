@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Focus — Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#E8E8EA}a:hover{color:#FFFFFF}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #111214; color: #F2F2F4; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; padding: 28px 20px 24px; gap: 22px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg role="img" aria-label="2 of 5 slots done" width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="#2A2C31" stroke-width="5"></circle><circle cx="22" cy="22" r="18" fill="none" stroke="#F2F2F4" stroke-width="5" stroke-linecap="round" stroke-dasharray="45.2 113.1" transform="rotate(-90 22 22)"></circle></svg>
+<div style="display: flex; flex-direction: column">
+<span style="font-size: 15px; font-weight: 600">2 of 5 done</span>
+<span style="font-size: 13px; color: #A3A3AA">Thursday · 3 left this week</span>
+</div>
+</div>
+<button aria-label="Menu" style="width: 44px; height: 44px; border: none; border-radius: 22px; background: #1E2024; color: #F2F2F4; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+</button>
+</div>
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 44px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05">What now?</h1>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{ tiles }}" as="t" hint-placeholder-count="3">
+<button style="{{ t.style }}">
+<span style="display: flex; justify-content: space-between; align-items: baseline; width: 100%">
+<span style="font-size: 24px; font-weight: 700">{{ t.name }}</span>
+<span style="font-size: 15px; font-weight: 600">{{ t.left }}</span>
+</span>
+<span style="font-size: 15px; opacity: 0.85; text-align: left">{{ t.items }}</span>
+</button>
+</sc-for>
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 4px; color: #6E6E76; font-size: 14px">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12l5 5L20 7"></path></svg>
+Games 1/2 · Reading 1/2 done
+</div>
+</div>
+<div style="font-size: 13px; color: #A3A3AA; text-align: center">Tap a category to start · 60 min</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const t = [
+      { name: 'Games', color: '#2F66D0', left: '1 left', items: 'Forza · Dark Souls · Mario' },
+      { name: 'Project', color: '#237A4B', left: '1 left', items: 'SlotTracker' },
+      { name: 'Reading', color: '#8F5E0F', left: '1 left', items: 'Hail Mary · Atomic Habits' }
+    ];
+    return { tiles: t.map((x) => ({ ...x, style: 'min-height: 128px; border: none; border-radius: 24px; background: ' + x.color + '; color: #FFFFFF; padding: 20px 22px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 12px' })) };
+  }
+}
+</script>
+</body>
+</html>

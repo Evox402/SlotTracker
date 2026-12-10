@@ -37,4 +37,16 @@ message chains · middle man.
 
 ## Stack-specific
 
-_Filled by `/scaffold` (e.g. React: state colocated, no derived state in `useEffect`; Tailwind: design tokens only)._
+- **React:** function components and hooks only. Keep state close to where it's used. Never compute derived state in `useEffect`:
+  compute it in render or in `domain`. Screens read view models from `app` hooks; no Dexie calls in components.
+- **Domain purity:** `domain/*` imports nothing from React, Dexie or the browser, and never calls `Date.now()`: time comes in as a parameter.
+- **Dates:** all week/day maths go through `domain/week`. No ad-hoc `getDay()` arithmetic elsewhere. Local time zone, Monday-based weeks.
+- **Dexie:** schema changes only via a new `db.version(n)` with an upgrade function, plus a matching export `schema` bump and import upgrade.
+  Multi-record writes use a transaction.
+- **Tailwind:** use design tokens (theme colours, radii, spacing) from `tailwind.config`, never raw hex in components. Dark mode via
+  `prefers-color-scheme`. Category colours come from the fixed palette by `ColorKey`.
+- **Accessibility:** real `<button>`/`<input>`/`<label>`. Icon-only buttons get `aria-label`. Targets ≥ 44 px. No information by colour alone
+  (tiles carry the category name).
+- **Strings:** user-facing text lives in one `strings` module (English), so translation later is a single file.
+- **Tests:** Vitest for `domain` and `store` (with `fake-indexeddb`). Playwright for flows with `page.clock` and `@axe-core/playwright`.
+  Select by role and accessible name, not CSS classes or test ids, unless there is no accessible name.

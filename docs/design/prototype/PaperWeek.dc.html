@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper — Week</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#111}a:hover{color:#000}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; color: #111111; font-family: Archivo, system-ui, sans-serif; display: flex; flex-direction: column">
+<div style="flex: 1; padding: 28px 22px 16px; display: flex; flex-direction: column; gap: 22px; overflow: hidden">
+<div style="display: flex; align-items: baseline; justify-content: space-between">
+<h1 style="margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.02em">Slots</h1>
+<div style="font-size: 14px; font-weight: 500">KW 50 · 2 / 5</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ boxes }}" as="b" hint-placeholder-count="5">
+<div style="{{ b.style }}">
+<sc-if value="{{ b.done }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<button style="height: 60px; border: 2.5px solid #111111; border-radius: 0; background: #111111; color: #FFFFFF; font-size: 18px; font-weight: 700; letter-spacing: 0.02em">START A SLOT</button>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{ cats }}" as="c" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; align-items: center">
+<div style="width: 22px; height: 22px; border-radius: 11px; border: 2px solid {{ c.color }}; box-sizing: border-box"></div>
+<div style="width: 2px; height: 14px; background: {{ c.color }}"></div>
+<div style="align-self: stretch; border: 2px solid {{ c.color }}; display: flex; flex-direction: column">
+<div style="padding: 6px 8px; font-size: 13px; font-weight: 700; border-bottom: 2px solid {{ c.color }}">{{ c.name }} · {{ c.left }}</div>
+<sc-for list="{{ c.rows }}" as="r" hint-placeholder-count="4">
+<div style="{{ r.style }}">{{ r.label }}</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="font-size: 13px; line-height: 1.5; border-top: 2px solid #111111; padding-top: 12px">
+<div style="font-weight: 700">Regeln</div>
+<div>• Max 3 slots per category · Plan locked after first slot · Bonus only when all are ticked</div>
+</div>
+</div>
+<nav style="flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 2.5px solid #111111; padding: 0 0 18px">
+<button style="height: 58px; border: none; border-right: 2px solid #111111; background: #111111; color: #FFFFFF; font-size: 14px; font-weight: 700">WEEK</button>
+<button style="height: 58px; border: none; border-right: 2px solid #111111; background: #FFFFFF; font-size: 14px; font-weight: 700">CATEGORIES</button>
+<button style="height: 58px; border: none; background: #FFFFFF; font-size: 14px; font-weight: 700">SETTINGS</button>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const cats = [
+      { name: 'Games', color: '#2F66D0', planned: 2, done: 1, items: ['Forza', 'Dark Souls', 'Mario'] },
+      { name: 'Project', color: '#237A4B', planned: 1, done: 0, items: ['SlotTracker'] },
+      { name: 'Reading', color: '#8F5E0F', planned: 2, done: 1, items: ['Hail Mary', 'Atomic Habits'] }
+    ];
+    const boxes = [];
+    cats.forEach((c) => { for (let i = 0; i < c.planned; i++) boxes.push({ done: i < c.done, style: 'aspect-ratio: 1; border: 2.5px solid ' + c.color + '; display: flex; align-items: center; justify-content: center;' + (i < c.done ? ' background: ' + c.color + '22;' : '') }); });
+    for (let i = boxes.length; i < 15; i++) boxes.push({ done: false, style: 'aspect-ratio: 1; border: 2px dashed #CFCFCF;' });
+    return {
+      boxes,
+      cats: cats.map((c) => ({ ...c, left: (c.planned - c.done) + ' left', rows: [0, 1, 2, 3, 4].map((i) => ({ label: c.items[i] || '', style: 'min-height: 30px; padding: 6px 8px; box-sizing: border-box; font-size: 12px;' + (i < 4 ? ' border-bottom: 1.5px solid ' + c.color + ';' : '') })) }))
+    };
+  }
+}
+</script>
+</body>
+</html>
