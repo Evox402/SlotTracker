@@ -14,8 +14,9 @@ const baseURL = opt('url', 'http://localhost:4173/SlotTracker/');
 const scheme = opt('scheme', 'light');
 
 const VIEWPORTS = {
-  mobile: { ...devices['Pixel 5'], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
-  desktop: { viewport: { width: 1280, height: 800 } },
+  // deviceScaleFactor 1: evidence stays small (390 px wide), cheap for the validator to read and readable in PRs.
+  mobile: { ...devices['Pixel 5'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true },
+  desktop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
 };
 
 const flows = {
@@ -98,7 +99,7 @@ page.on('response', (r) => r.status() >= 400 && failedRequests.push(`${r.url()} 
 const screenshots = [];
 const shot = async (name) => {
   const file = join(evidenceDir, `${name}-${viewportName}-${scheme}.png`);
-  await page.screenshot({ path: file, fullPage: true });
+  await page.screenshot({ path: file }); // viewport-sized; scroll first if a criterion is below the fold
   screenshots.push(file);
 };
 
