@@ -8,18 +8,32 @@ import { CategoryList } from './CategoryList';
 
 export function SetupScreen({ categories }: { categories: Category[] }) {
   const [name, setName] = useState('');
+  const [error, setError] = useState<string>();
   const full = categories.length >= MAX_CATEGORIES;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!name.trim() || full) return;
-    await addCategory(name);
-    setName('');
+    try {
+      await addCategory(name);
+      setName('');
+      setError(undefined);
+    } catch {
+      setError(strings.setup.addFailed);
+    }
+  }
+
+  async function next() {
+    try {
+      await finishSetup();
+    } catch {
+      setError(strings.setup.nextFailed);
+    }
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-stack px-page pt-8 pb-6">
-      <h1 className="text-[28px] font-extrabold">{strings.setup.title}</h1>
+    <main className="mx-auto flex min-h-dvh max-w-app flex-col gap-stack px-page pt-8 pb-6">
+      <h1 className="text-title font-extrabold">{strings.setup.title}</h1>
       <p className="text-muted">{full ? strings.setup.max : strings.setup.hint}</p>
       <form onSubmit={submit} className="flex gap-2">
         <label className="sr-only" htmlFor="category-name">
@@ -31,7 +45,7 @@ export function SetupScreen({ categories }: { categories: Category[] }) {
           onChange={(e) => setName(e.target.value)}
           disabled={full}
           maxLength={30}
-          placeholder="e.g. Reading"
+          placeholder={strings.setup.placeholder}
           className="min-h-target flex-1 rounded-card border border-line bg-card px-4 text-ink placeholder:text-muted"
         />
         <button
@@ -42,12 +56,13 @@ export function SetupScreen({ categories }: { categories: Category[] }) {
           {strings.setup.add}
         </button>
       </form>
+      {error && <p role="alert" className="font-semibold">{error}</p>}
       <CategoryList categories={categories} />
       <button
         type="button"
-        onClick={() => void finishSetup()}
+        onClick={() => void next()}
         disabled={categories.length === 0}
-        className="mt-auto min-h-[60px] rounded-pill bg-primary text-lg font-bold text-white disabled:opacity-50"
+        className="mt-auto min-h-primary rounded-pill bg-primary text-lg font-bold text-white disabled:opacity-50"
       >
         {strings.setup.next}
       </button>

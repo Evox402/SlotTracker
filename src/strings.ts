@@ -1,3 +1,5 @@
+import { MAX_ITEMS } from './domain/palette';
+
 export const strings = {
   appName: 'SlotTracker',
   setup: {
@@ -7,7 +9,13 @@ export const strings = {
     add: 'Add',
     next: 'Next',
     max: 'You can have up to 6 categories',
+    placeholder: 'e.g. Reading',
+    listLabel: 'Your categories',
+    addFailed: 'Could not save the category. Please try again.',
+    nextFailed: 'Could not continue. Please try again.',
   },
+  errors: { loadFailed: 'Something went wrong loading your data. Reload the app to try again.' },
+  itemCount: (count: number) => `${count}/${MAX_ITEMS}`,
   tabs: { week: 'Week', categories: 'Categories', settings: 'Settings', label: 'Main' },
   week: { title: 'Week', placeholder: 'Your week will show up here.' },
   categories: { title: 'Categories' },

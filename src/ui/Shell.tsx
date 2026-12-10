@@ -10,7 +10,7 @@ const TABS: Tab[] = ['week', 'categories', 'settings'];
 function Screen({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-stack">
-      <h1 className="text-[28px] font-extrabold">{title}</h1>
+      <h1 className="text-title font-extrabold">{title}</h1>
       {children}
     </div>
   );
@@ -35,7 +35,7 @@ function SettingsScreen() {
 export function Shell({ categories }: { categories: Category[] }) {
   const [tab, setTab] = useState<Tab>('week');
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col">
+    <div className="mx-auto flex min-h-dvh max-w-app flex-col">
       <main className="flex-1 px-page pt-8 pb-6">
         {tab === 'week' && (
           <Screen title={strings.week.title}>
@@ -56,7 +56,7 @@ export function Shell({ categories }: { categories: Category[] }) {
             type="button"
             aria-current={tab === t ? 'page' : undefined}
             onClick={() => setTab(t)}
-            className={`min-h-[56px] flex-1 text-small ${tab === t ? 'font-extrabold text-ink' : 'text-muted'}`}
+            className={`min-h-tab flex-1 text-small ${tab === t ? 'font-extrabold text-ink' : 'text-muted'}`}
           >
             {strings.tabs[t]}
           </button>

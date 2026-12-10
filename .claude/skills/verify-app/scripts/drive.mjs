@@ -52,7 +52,11 @@ const flows = {
   async offline({ page, context, shot }) {
     await page.goto(baseURL);
     await page.evaluate(() => navigator.serviceWorker.ready);
+    // Let fonts and precaching finish so the reload doesn't abort in-flight requests.
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForLoadState('networkidle');
     await page.reload();
+    await page.waitForLoadState('networkidle');
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     await context.setOffline(true);
     await page.reload();
@@ -107,8 +111,8 @@ try {
 }
 await browser.close();
 
-// Requests failing because we went offline on purpose are expected in the offline flow.
-const requests = flow === 'offline' ? failedRequests.filter((r) => !/ERR_INTERNET_DISCONNECTED/.test(r)) : failedRequests;
+// Requests failing because we went offline (or the reload aborted in-flight ones) are expected in the offline flow.
+const requests = flow === 'offline' ? failedRequests.filter((r) => !/ERR_INTERNET_DISCONNECTED|ERR_ABORTED/.test(r)) : failedRequests;
 const ok = !error && consoleErrors.length === 0 && requests.length === 0;
 console.log(JSON.stringify({ flow, viewport: viewportName, scheme, ok, error, consoleErrors, failedRequests: requests, screenshots }));
 process.exit(ok ? 0 : 1);

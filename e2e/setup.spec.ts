@@ -13,6 +13,23 @@ test('first run: add a category and it survives a reload', async ({ page }) => {
   await expect(page.getByRole('list', { name: 'Your categories' }).getByText('Reading')).toBeVisible();
 });
 
+test('shows an error when saving a category fails', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByRole('heading', { name: 'Create your categories' })).toBeVisible();
+  await page.evaluate(() => {
+    const add = IDBObjectStore.prototype.add;
+    IDBObjectStore.prototype.add = function (...args: Parameters<typeof add>) {
+      const request = add.apply(this, args);
+      request.addEventListener('success', () => this.transaction.abort());
+      return request;
+    };
+  });
+  await page.getByLabel('Category name').fill('Reading');
+  await page.getByRole('button', { name: 'Add' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Could not save the category. Please try again.');
+  await expect(page.getByLabel('Category name')).toHaveValue('Reading');
+});
+
 test('Next opens the 3-tab shell and Settings shows the storage status', async ({ page }) => {
   await page.goto('./');
   await page.getByLabel('Category name').fill('Reading');
@@ -74,10 +91,14 @@ test('works offline after the first load', async ({ page, context }) => {
   await expect(page.getByText('Offline read')).toBeVisible();
 });
 
-test('the web manifest is valid and the app can control time', async ({ page, request }) => {
+test('page.clock controls time in the app (harness for later tickets)', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-06-03T10:00:00') });
   await page.goto('./');
   expect(await page.evaluate(() => new Date().getFullYear())).toBe(2026);
+});
+
+test('the web manifest is valid', async ({ page, request }) => {
+  await page.goto('./');
 
   const href = await page.locator('link[rel="manifest"]').getAttribute('href');
   const res = await request.get(new URL(href ?? '', page.url()).toString());

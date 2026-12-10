@@ -4,7 +4,7 @@ cd "$(git rev-parse --show-toplevel)"
 PID_FILE=.agent/verify-app.pid
 [ -f "$PID_FILE" ] || { echo "nothing to stop"; exit 0; }
 pid=$(cat "$PID_FILE")
-pkill -P "$pid" 2>/dev/null || true
-kill "$pid" 2>/dev/null || true
+# launch.sh made $pid a process-group leader: signal the whole group (npm, sh, vite).
+kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null || true
 rm -f "$PID_FILE"
 echo "stopped $pid"

@@ -1,22 +1,9 @@
-import { liveQuery } from 'dexie';
-import { useEffect, useState } from 'react';
 import type { Category } from '../store/store';
 import { store } from './store';
+import { useLiveQuery } from './useLiveQuery';
 
-export function useCategories(): Category[] | undefined {
-  const [categories, setCategories] = useState<Category[]>();
-  useEffect(() => {
-    const sub = liveQuery(() => store.categories.list()).subscribe({
-      next: setCategories,
-      error: (e) => {
-        throw e;
-      },
-    });
-    return () => sub.unsubscribe();
-  }, []);
-  return categories;
-}
+const listCategories = () => store.categories.list();
 
-export function addCategory(name: string): Promise<Category> {
-  return store.categories.add(name);
-}
+export const useCategories = (): Category[] | undefined => useLiveQuery(listCategories);
+
+export const addCategory = (name: string): Promise<Category> => store.categories.add(name);

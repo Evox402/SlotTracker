@@ -24,6 +24,7 @@
   --cat-teal: #0f766e;
 
   --text-hero: 26px;
+  --text-title: 28px;
   --text-tile: 22px;
   --text-body: 16px;
   --text-small: 13px;
@@ -33,6 +34,9 @@
   --radius-card: 20px;
   --radius-pill: 32px;
   --spacing-target: 44px;
+  --spacing-primary: 60px;
+  --spacing-tab: 56px;
+  --container-app: 480px;
 }
 
 @media (prefers-color-scheme: dark) {

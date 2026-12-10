@@ -5,7 +5,8 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 mkdir -p .agent
 npm run build >/dev/null
-nohup npm run preview >.agent/verify-app.log 2>&1 &
+# setsid: own process group, so cleanup.sh can stop npm and the vite child it spawns together.
+setsid nohup npm run preview >.agent/verify-app.log 2>&1 &
 echo $! >.agent/verify-app.pid
 for _ in $(seq 1 40); do
   if [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4173/SlotTracker/)" = 200 ]; then

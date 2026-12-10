@@ -33,17 +33,21 @@ describe('store categories', () => {
     expect(categories[0].color).not.toBe(categories[1].color);
   });
 
-  it('trims the name and rejects an empty one', async () => {
+  it('trims the name', async () => {
     const store = createStore(dbName);
     await store.categories.add('  Reading  ');
     expect((await store.categories.list())[0].name).toBe('Reading');
-    await expect(store.categories.add('   ')).rejects.toThrow(/name/i);
+  });
+
+  it('rejects an empty name', async () => {
+    const store = createStore(dbName);
+    await expect(store.categories.add('   ')).rejects.toThrow('A category needs a name');
   });
 
   it('refuses a 7th category (max 6)', async () => {
     const store = createStore(dbName);
     for (const n of ['a', 'b', 'c', 'd', 'e', 'f']) await store.categories.add(n);
-    await expect(store.categories.add('g')).rejects.toThrow(/6/);
+    await expect(store.categories.add('g')).rejects.toThrow('At most 6 categories');
   });
 });
 
