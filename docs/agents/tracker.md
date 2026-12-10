@@ -18,6 +18,7 @@ Run `scripts/tracker.sh help` for all commands.
 
 `ready-for-agent` → `in-progress` (an `/implement` session works on it) → `in-review` (PR open) → closed by merge.
 `needs-human`: a decision is needed or the fix loop gave up. `bug` / `feature`: type.
+`design`: a feature's design sub-issue, done with `/design #N` (never in the frontier); its PR closes it.
 
 **Frontier** = open + `ready-for-agent` + not `in-progress`/`in-review`/`needs-human` + all blockers closed.
 `scripts/tracker.sh frontier` computes it.

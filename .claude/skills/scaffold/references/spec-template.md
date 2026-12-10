@@ -9,6 +9,9 @@
 ## Architecture
 <Mermaid diagram or short tree of the modules and how data flows between them.>
 
+## Screens → Modules
+<Which module renders each DESIGN.md screen. Omit for non-UI projects.>
+
 ## Modules
 <Per module: responsibility, public interface (type shapes OK), what it hides. Prefer few deep modules.>
 

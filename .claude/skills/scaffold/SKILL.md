@@ -1,26 +1,38 @@
 ---
 name: scaffold
-description: Turn docs/PRD.md (and the brainstorm conversation) into the project's SPEC, ADRs, PLAN, CLAUDE.md and a set of GitHub issues (vertical slices with acceptance criteria, verification steps and blocked-by edges), then open the "Project setup" PR. Use right after /brainstorm, in the same session, or when the user says "scaffold", "set up the project", "create the tickets".
+description: Turn docs/PRD.md and docs/DESIGN.md (both merged on main) into the project's SPEC, ADRs, PLAN, CLAUDE.md and a set of GitHub issues (vertical slices with acceptance criteria, verification steps, screen references and blocked-by edges), then open the "Project setup" PR. Use in a fresh session after the PRD and Design PRs are merged, or when the user says "scaffold", "set up the project", "create the tickets".
 disable-model-invocation: true
 ---
 
 # Scaffold
 
-Input: `docs/PRD.md` + this conversation. Output: one PR with the design docs, and GitHub issues ready
-for `/implement`. **Don't re-interview.** Only ask at the two checkpoints below, or when the PRD
-contradicts itself.
+Input: **files only**: `docs/PRD.md`, `docs/DESIGN.md` and `docs/design/`, all on `main`. This runs in a
+fresh session; the brainstorm and design conversations are not available, and don't need to be.
+Output: one PR with the project docs, and GitHub issues ready for `/implement`.
+
+**Don't re-interview.** The PRD's decision log answers the "why". You may ask the user only:
+- the PRD's **Open questions** (one at a time, with your recommendation), before step 2;
+- at the two checkpoints below;
+- when the PRD and DESIGN.md contradict each other or themselves.
+
+Everything else that's undecided is a technical choice: make it yourself and record it as an ADR.
 
 Tickets go through `scripts/tracker.sh` only (see `docs/agents/tracker.md`). Never use `gh issue` or `gh pr`.
 
 ## 1. Read
 
-`docs/PRD.md`, `docs/agents/*.md`, `docs/coding-standards.md`, `CLAUDE.md`. If no PRD exists, stop
-and suggest `/brainstorm`. If `design-handoff/` exists (a claude.ai/design export), read it: UI decisions are already made.
+`docs/PRD.md`, `docs/DESIGN.md`, `docs/agents/*.md`, `docs/coding-standards.md`, `CLAUDE.md`. Look at the
+screenshots in `docs/design/screens/` (a few, with the Read tool) to understand the screens.
+
+Stop and say what's missing if:
+- there's no `docs/PRD.md` on `main` → `/brainstorm`, then merge its PR;
+- the PRD has UX requirements (a UI project) but there's no `docs/DESIGN.md` → `/design`, then merge its PR.
 
 ## 2. Design → `docs/SPEC.md`
 
 Write it from [references/spec-template.md](references/spec-template.md): modules and their interfaces,
-data model, **test seams**, the verification strategy, deployment. No file paths or code beyond type
+data model, **test seams**, the verification strategy, deployment. UI modules follow the screens in
+`docs/DESIGN.md`; reuse its screen names. No file paths or code beyond type
 shapes, because those go stale.
 
 **Checkpoint 1:** show the user the module map and the test seams (≤15 lines). Ask whether they match
@@ -39,7 +51,10 @@ Draft tickets per [references/ticket-template.md](references/ticket-template.md)
 - All other tickets are **vertical slices**: a thin path through every layer that the user can see.
   Each one fits in one fresh context window. Prefactoring comes first.
 - Every ticket has: what to build (user's view), acceptance criteria (`WHEN … THEN …`, observable),
-  **how to verify** (what the validator drives and checks), and a **Blocked by** line.
+  **how to verify** (what the validator drives and checks), a **Blocked by** line, and a **Design** line
+  naming the DESIGN.md screens and states it builds. Slice along the screens and flows in DESIGN.md.
+- Acceptance criteria describe behaviour. Looks come from DESIGN.md, which the validator checks
+  separately, so don't restate colours or layout in criteria.
 - Block a ticket only on tickets that truly gate it, so independent slices can run in parallel sessions.
 - Group into milestones: `M1 Walking skeleton`, then one milestone per coherent user-visible step.
 
@@ -56,6 +71,7 @@ any ticket be merged or split? Iterate until the user approves.
   can't see from the code.
 - `docs/coding-standards.md`: fill **Stack-specific** for the chosen stack.
 - `docs/agents/definition-of-done.md`: append the PRD's extra gates under **Project-specific gates**.
+- `docs/PRD.md`: if the user answered Open questions, move them into the decision log.
 - `README.md`: replace the template's how-to with a short project README (what it is, link to the PRD/SPEC/PLAN,
   "How to work on this" pointing to the commands in `CLAUDE.md`, and a line saying it was created from the
   cloud-dev-template).

@@ -1,6 +1,8 @@
 # Brainstorm completeness checklist
 
-Use this to track coverage, not as a script. An item is done when there's a decision or an explicit "out of scope".
+Use this to track coverage, not as a script. An item is done when there's a decision, an explicit
+"out of scope", or an agreed entry under Open questions. `/scaffold` may only ask about Open questions,
+so anything left implicit here will be guessed later.
 
 ## Product
 - [ ] **Problem**: what hurts today, and how people cope without the app.
@@ -17,10 +19,12 @@ Use this to track coverage, not as a script. An item is done when there's a deci
 - [ ] **Non-functional**: offline, performance budget, accessibility level, privacy, supported browsers/devices.
 - [ ] **Risks**: the 1–3 things most likely to go wrong or be unknown. Can a tiny spike in ticket #1 retire them?
 
-## Design (UI projects)
-- [ ] Look and feel, reference apps, light/dark, mobile-first or not.
-- [ ] Screens and key interactions; states per screen (loading, empty, error, populated).
-- [ ] Optional: design in claude.ai/design first, then hand the bundle to `/scaffold`.
+## UX requirements (UI projects; input for `/design`, no mockups here)
+- [ ] **Look and feel**: mood in a few words, reference apps the user likes (and dislikes), light/dark, brand colours if any.
+- [ ] **Screens and flows**: the screens the stories need and how the user moves between them, as a list.
+- [ ] **Interaction constraints**: mobile-first or not, one-handed use, touch vs keyboard, animations that matter.
+- [ ] **States** the user must understand: first run, empty, loading, error, offline.
+- [ ] Existing material for `/design`: a claude.ai/design export, sketches, screenshots (link them).
 
 ## Verification (mandatory)
 - [ ] **How will we prove each story works?** Every MVP acceptance criterion must be observable in the
