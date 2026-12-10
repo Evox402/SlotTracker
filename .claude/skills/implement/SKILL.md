@@ -72,13 +72,18 @@ The validator verdict must be **PASS** before a non-draft PR. This is non-negoti
 
 1. `git push -u origin <branch>`.
 2. Evidence: `scripts/tracker.sh evidence N .agent/N/evidence` prints markdown image links.
-3. If you have an artifact-publishing tool, publish the built app (e.g. `dist/`) so the user can try
-   it in the side panel, and add the link to the PR. Skip silently if you don't have one.
+3. If you have an artifact-publishing tool, publish the built app so the user can try it in the side panel,
+   and add the link to the PR. Build a separate copy with relative paths for this (Vite:
+   `npx vite build --base=./ --outDir .agent/N/preview`), because a sub-path `base` such as `/<repo>/` for
+   GitHub Pages doesn't resolve in the side panel. Skip silently if you don't have the tool.
 4. PR body from [references/pr-template.md](references/pr-template.md), containing `Closes #N`.
    `scripts/tracker.sh pr-create --head <branch> --title "<issue title> (#N)" --body-file .agent/N/pr.md`
 5. Create follow-up issues (label `ready-for-agent` only if they're fully specified; otherwise no label).
 6. Labels: `rm in-progress`, `add in-review`. Don't close the issue: merging the PR closes it.
-7. Optional: `scripts/tracker.sh checks` after a minute. If CI fails, give the coder one fix round.
+7. **CI (mandatory, a definition-of-done gate):** CI starts only once the PR exists, and checks can show no data
+   for a minute or two. Poll `scripts/tracker.sh checks <branch>` every 30 s for up to 10 min until every run has
+   completed. Red → give the coder one fix round, push, and poll again. Still red, or no result after 10 min →
+   mark the PR as draft, add `needs-human`, and say so in the report. Report CI as ✅ only when it's green.
 
 ## 6. Report to the user (≤12 lines)
 

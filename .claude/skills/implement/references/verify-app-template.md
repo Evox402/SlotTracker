@@ -22,7 +22,10 @@ description: Launch <app>, drive it like a user in a headless browser (at the vi
 2. **Doctor**: one read-only check, "is this instance worth driving?": port answers, page title is right,
    no console errors on load. Run it first, and again whenever something looks off.
 3. **Drive**: a reusable Playwright helper, `scripts/drive.mjs`, that takes a flow name and a viewport
-   (the viewports listed in `docs/DESIGN.md`: `mobile` 390×844 with `isMobile`/`hasTouch`, `desktop` 1280×800), runs the flow, saves screenshots to the
+   (the viewports listed in `docs/DESIGN.md`: `mobile` 390×844 with `isMobile`/`hasTouch`, `desktop` 1280×800,
+   both with **`deviceScaleFactor: 1`**, so a mobile screenshot is 390 px wide, not ~1100 px; device presets like
+   `devices['Pixel 5']` set 2.75), runs the flow, saves **viewport-sized** screenshots (no `fullPage` unless a
+   criterion is about content below the fold) to the
    evidence dir given as an argument, collects console errors and failed requests, and prints a JSON summary.
    Use stable selectors (roles, labels, `data-testid`), never coordinates.
 4. **Evidence**: what to capture per acceptance criterion (the action plus the resulting state, not only the

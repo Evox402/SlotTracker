@@ -15,7 +15,12 @@ or a diff sketch. 1–3 sentences around it.>
 ## Acceptance criteria
 | # | Criterion | Verdict | Evidence |
 |---|---|---|---|
-| 1 | WHEN … THEN … | ✅ PASS | ![mobile](…) (one per project viewport) |
+| 1 | WHEN … THEN … | ✅ PASS | <thumbnail from `tracker.sh evidence`> (one per project viewport) |
+
+Evidence images are thumbnails (`<img width="180">`, linked to the full image), which is what
+`scripts/tracker.sh evidence` prints. Never embed full-size `![](…)` images: they blow up the table.
+At most one image per criterion and viewport in the table; put extra evidence in a
+`<details><summary>More evidence</summary> … </details>` block below it.
 
 ## Checks
 `npm run check` ✅ · `npm run build` ✅ · `npm run test:e2e` ✅ (n tests) · CI: <status>

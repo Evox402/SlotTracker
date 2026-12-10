@@ -221,7 +221,8 @@ cmd_evidence() {
   local f
   for f in $(cd "$src" && find . -type f | sed 's#^\./##' | sort); do
     case $f in
-      *.png|*.jpg|*.jpeg|*.gif|*.webp) echo "![${f}](https://github.com/$(r)/blob/evidence/$n/$f?raw=true)";;
+      *.png|*.jpg|*.jpeg|*.gif|*.webp) u="https://github.com/$(r)/blob/evidence/$n/$f?raw=true"
+        echo "<a href=\"$u\"><img src=\"$u\" width=\"180\" alt=\"$f\"></a>";;
       *) echo "[${f}](https://github.com/$(r)/blob/evidence/$n/$f)";;
     esac
   done
