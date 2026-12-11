@@ -1,17 +1,19 @@
-import { startSlot } from '../app/commands';
+import { useState } from 'react';
+import { addBonus, startSlot } from '../app/commands';
 import { run } from '../app/errors';
 import { useWeek } from '../app/week-context';
 import { timerState } from '../domain/rules';
-import { dayIndex, isoWeekNumber } from '../domain/week';
+import { dayIndex, isSunday, isoWeekNumber } from '../domain/week';
 import { strings } from '../strings';
 import { catColor, clockText, weekRange } from './format';
 
 interface Props {
   onOpenTimer: () => void;
   onOpenPlan: () => void;
+  onOpenNextPlan: () => void;
 }
 
-export function WeekScreen({ onOpenTimer, onOpenPlan }: Props) {
+export function WeekScreen({ onOpenTimer, onOpenPlan, onOpenNextPlan }: Props) {
   const { data, view, now } = useWeek();
   const { pace } = view;
   const todayName = strings.week.dayNames[dayIndex(now)] ?? '';
@@ -19,15 +21,22 @@ export function WeekScreen({ onOpenTimer, onOpenPlan }: Props) {
 
   return (
     <main className="flex flex-col gap-[var(--space-stack)]">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="m-0 text-[length:var(--font-size-small)] font-semibold text-muted">
           {strings.week.weekLabel(isoWeekNumber(view.weekStart), weekRange(view.weekStart), todayName)}
         </p>
-        {view.hasPlan && (
-          <button type="button" onClick={onOpenPlan} className="min-h-[var(--target-min)] shrink-0 rounded-pill border-0 bg-card px-4 text-[length:var(--font-size-small)] font-bold">
-            {view.locked ? strings.week.viewPlan : strings.week.editPlan}
-          </button>
-        )}
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          {view.hasPlan && (
+            <button type="button" onClick={onOpenPlan} className="min-h-[var(--target-min)] rounded-pill border-0 bg-card px-4 text-[length:var(--font-size-small)] font-bold">
+              {view.locked ? strings.week.viewPlan : strings.week.editPlan}
+            </button>
+          )}
+          {isSunday(now) && (
+            <button type="button" onClick={onOpenNextPlan} className="min-h-[var(--target-min)] rounded-pill border-0 bg-card px-4 text-[length:var(--font-size-small)] font-bold">
+              {strings.week.planNext}
+            </button>
+          )}
+        </div>
       </div>
 
       {view.hasPlan ? (
@@ -124,6 +133,8 @@ export function WeekScreen({ onOpenTimer, onOpenPlan }: Props) {
         )
       )}
 
+      {view.complete && <BonusCard />}
+
       {view.chips.length > 0 && (
         <ul aria-label={strings.week.doneLabel} className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
           <li className="text-[length:var(--font-size-small)] font-bold text-muted">{strings.week.doneLabel}</li>
@@ -136,5 +147,43 @@ export function WeekScreen({ onOpenTimer, onOpenPlan }: Props) {
         </ul>
       )}
     </main>
+  );
+}
+
+function BonusCard() {
+  const { data } = useWeek();
+  const [picking, setPicking] = useState(false);
+  const categories = data.categories.filter((c) => !c.archivedAt);
+  return (
+    <section aria-label={strings.week.complete} className="flex flex-col gap-3 rounded-card bg-card p-5">
+      <h2 className="m-0 text-[length:var(--font-size-heading)] font-extrabold">{strings.week.complete}</h2>
+      <p className="m-0 text-muted">{strings.week.completeHint}</p>
+      {picking ? (
+        <div role="group" aria-label={strings.week.bonusPick} className="flex flex-col gap-2">
+          <p className="m-0 text-muted">{strings.week.bonusPick}</p>
+          {categories.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              aria-label={strings.week.bonusFor(c.name)}
+              onClick={() => {
+                void run(addBonus(c.id)).then(() => setPicking(false));
+              }}
+              style={{ background: catColor(c.color) }}
+              className="min-h-[var(--target-min)] rounded-card border-0 px-4 text-left text-base font-extrabold text-white"
+            >
+              {c.name}
+            </button>
+          ))}
+          <button type="button" onClick={() => setPicking(false)} className="min-h-[var(--target-min)] border-0 bg-transparent font-semibold text-muted">
+            {strings.week.bonusCancel}
+          </button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setPicking(true)} className="min-h-16 rounded-pill border-0 bg-ink text-lg font-extrabold text-bg">
+          {strings.week.addBonus}
+        </button>
+      )}
+    </section>
   );
 }

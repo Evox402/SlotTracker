@@ -8,6 +8,8 @@ export const MAX_ITEMS = 5;
 export const MIN_LENGTH_MIN = 15;
 export const MAX_LENGTH_MIN = 240;
 export const LENGTH_STEP_MIN = 15;
+export const MIN_MAX_PER_CATEGORY = 1;
+export const MAX_MAX_PER_CATEGORY = 5;
 
 export interface Settings {
   id: 'settings';

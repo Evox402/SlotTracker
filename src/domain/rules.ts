@@ -1,5 +1,5 @@
 import { daysLeft, dayIndex, dayIndexInWeek, weekStartOf } from './week';
-import { COLOR_KEYS, MAX_CATEGORIES, MAX_LENGTH_MIN, MIN_LENGTH_MIN, MAX_ITEMS, type Category, type ColorKey, Settings, SlotRecord, WeekKey, WeekPlan } from './types';
+import { COLOR_KEYS, MAX_CATEGORIES, MAX_LENGTH_MIN, MAX_MAX_PER_CATEGORY, MIN_LENGTH_MIN, MIN_MAX_PER_CATEGORY, MAX_ITEMS, type Category, type ColorKey, Settings, SlotRecord, WeekKey, WeekPlan } from './types';
 
 export type Ok = { ok: true };
 export type Refusal<R extends string> = { ok: false; reason: R };
@@ -128,4 +128,48 @@ export function canAddItem(category: Category): Ok | Refusal<'max-items'> {
 
 export function adjustedLength(currentMin: number, deltaMin: number): number {
   return Math.min(MAX_LENGTH_MIN, Math.max(MIN_LENGTH_MIN, currentMin + deltaMin));
+}
+
+export function canAddBonus(view: WeekView): Ok | Refusal<'not-complete'> {
+  return view.complete ? { ok: true } : { ok: false, reason: 'not-complete' };
+}
+
+export interface RecapRow {
+  category: Category;
+  done: number;
+  planned: number;
+}
+
+export interface Recap {
+  weekStart: WeekKey;
+  done: number;
+  planned: number;
+  /** Planned slots that were never done. Derived, never stored (ADR 0001). */
+  expired: number;
+  rows: RecapRow[];
+}
+
+/** Done against planned for a finished week. A slot counts for the week it was started in, however late it ended. */
+export function recap(plan: WeekPlan, slots: SlotRecord[], categories: Category[]): Recap {
+  const mine = slots.filter((s) => s.weekStart === plan.weekStart && s.status === 'done');
+  const rows = [...categories]
+    .sort((a, b) => a.order - b.order)
+    .map((category) => ({
+      category,
+      planned: (plan.allocations[category.id] ?? 0) + (plan.bonus[category.id] ?? 0),
+      done: mine.filter((s) => s.categoryId === category.id).length,
+    }))
+    .filter((r) => r.planned > 0 || r.done > 0);
+  const planned = rows.reduce((sum, r) => sum + r.planned, 0);
+  const done = rows.reduce((sum, r) => sum + r.done, 0);
+  return { weekStart: plan.weekStart, done, planned, expired: Math.max(0, planned - done), rows };
+}
+
+/** Steppers for a new plan: last week's allocations for the active categories, clamped to `max`. */
+export function planDraft(previous: WeekPlan | undefined, categories: Category[], max: number): Record<string, number> {
+  return Object.fromEntries(activeOf(categories).map((c) => [c.id, clampCount(previous?.allocations[c.id] ?? 0, max)]));
+}
+
+export function adjustedMax(current: number, delta: number): number {
+  return Math.min(MAX_MAX_PER_CATEGORY, Math.max(MIN_MAX_PER_CATEGORY, current + delta));
 }

@@ -1,3 +1,5 @@
+import type { Recap } from './domain/rules';
+
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export const strings = {
@@ -40,6 +42,10 @@ export const strings = {
     hint: (max: number) => `Max ${max} per category · editable until your first slot starts`,
     save: (n: number) => `Plan ${plural(n, 'slot', 'slots')}`,
     locked: 'Locked for this week',
+    lastWeek: 'Last week',
+    recap: (r: Recap) => [`${r.done} of ${r.planned} done`, ...r.rows.map((x) => `${x.category.name} ${x.done}/${x.planned}`)].join(' · '),
+    expired: (n: number) => `${plural(n, 'slot', 'slots')} expired`,
+    sameAsLast: 'Same as last week',
     less: (name: string) => `One slot less for ${name}`,
     more: (name: string) => `One slot more for ${name}`,
   },
@@ -68,6 +74,13 @@ export const strings = {
     dayNames: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
     dayLabel: (day: string, n: number) => `${day}, ${plural(n, 'slot', 'slots')} done`,
     weekLabel: (n: number, range: string, day: string) => `Week ${n} · ${range} · ${day}`,
+    planNext: 'Plan next week',
+    complete: 'Week complete.',
+    completeHint: 'Every planned slot is done. Want more?',
+    addBonus: 'Add bonus slot',
+    bonusPick: 'Pick a category for the bonus slot',
+    bonusCancel: 'Cancel',
+    bonusFor: (name: string) => `${name}, add bonus slot`,
     runningBlocks: 'Finish the running slot first',
   },
   timer: {
@@ -85,11 +98,32 @@ export const strings = {
   },
   settings: {
     title: 'Settings',
+    defaultLength: 'Default slot length',
+    lengthValue: (min: number) => `${min} min`,
+    lengthLess: 'Default slot length: 15 minutes less',
+    lengthMore: 'Default slot length: 15 minutes more',
+    maxPerCategory: 'Max slots per category',
+    maxLess: 'Max slots per category: one less',
+    maxMore: 'Max slots per category: one more',
+    weekStarts: 'Week starts',
+    weekStartsValue: 'Monday',
     theme: 'Theme',
     themeValue: 'System',
     storage: 'Storage',
     persistent: 'Storage: persistent',
     clearable: 'Storage: may be cleared',
     checking: 'Storage: checking…',
+    backup: 'Backup',
+    backupHint: 'Your data lives only on this phone. Export a backup now and then.',
+    export: 'Export',
+    import: 'Import',
+    importFile: 'Backup file',
+    confirmImport: 'Replaces all current data. Import this backup?',
+    confirmWarning: 'Replaces all current data',
+    replace: 'Replace',
+    keep: 'Keep my data',
+    restored: 'Backup restored.',
+    importFailed: (reason: string) => `Import failed, nothing was changed. ${reason}`,
+    restore: 'Restore from a backup',
   },
 };

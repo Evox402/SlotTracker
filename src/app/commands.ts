@@ -1,7 +1,9 @@
 import { now } from '../clock';
 import {
   adjustedLength,
+  adjustedMax,
   availableColors,
+  canAddBonus,
   canAddCategory,
   canAddItem,
   canDeleteCategory,
@@ -11,8 +13,9 @@ import {
   type Ok,
   type Refusal,
 } from '../domain/rules';
-import { weekStartOf } from '../domain/week';
-import type { ColorKey } from '../domain/types';
+import { nextWeek } from '../domain/week';
+import type { ColorKey, WeekKey } from '../domain/types';
+import type { Result } from '../store/backup';
 import { store } from './store';
 import { loadWeekData, viewOf } from './week-data';
 
@@ -72,13 +75,30 @@ export async function deleteCategory(categoryId: string): Promise<Ok | Refusal<'
   return { ok: true };
 }
 
-export async function savePlan(allocations: Record<string, number>): Promise<Ok | Refusal<'locked'>> {
-  const { data, view, t } = await currentView();
-  const allowed = canEditPlan(view);
-  if (!allowed.ok) return allowed;
+/** Saves the plan of this week (until its first slot starts) or of the next one (always open). */
+export async function savePlan(allocations: Record<string, number>, weekStart?: WeekKey): Promise<Ok | Refusal<'locked' | 'out-of-range'>> {
+  const { data, view } = await currentView();
+  const target = weekStart ?? view.weekStart;
+  if (target !== view.weekStart && target !== nextWeek(view.weekStart)) return { ok: false, reason: 'out-of-range' };
+  if (target === view.weekStart) {
+    const allowed = canEditPlan(view);
+    if (!allowed.ok) return allowed;
+  }
   const max = data.settings.maxPerCategory;
   const clamped = Object.fromEntries(Object.entries(allocations).map(([id, n]) => [id, clampCount(n, max)]));
-  await store.plans.put({ weekStart: weekStartOf(t), allocations: clamped, bonus: data.plan?.bonus ?? {} });
+  const existing = target === view.weekStart ? data.plan : await store.plans.get(target);
+  await store.plans.put({ weekStart: target, allocations: clamped, bonus: existing?.bonus ?? {} });
+  return { ok: true };
+}
+
+/** One more open slot in a category this week, regardless of the per-category max. */
+export async function addBonus(categoryId: string): Promise<Ok | Refusal<'not-complete' | 'unknown-category'>> {
+  const { data, view } = await currentView();
+  const allowed = canAddBonus(view);
+  if (!allowed.ok || !data.plan) return { ok: false, reason: 'not-complete' };
+  if (!data.categories.some((c) => c.id === categoryId && !c.archivedAt)) return { ok: false, reason: 'unknown-category' };
+  const bonus = { ...data.plan.bonus, [categoryId]: (data.plan.bonus[categoryId] ?? 0) + 1 };
+  await store.plans.put({ ...data.plan, bonus });
   return { ok: true };
 }
 
@@ -101,3 +121,37 @@ export async function adjustLength(slotId: string, currentMin: number, deltaMin:
 
 export const finishSlot = (slotId: string) => store.slots.finish(slotId, now().toISOString());
 export const cancelSlot = (slotId: string) => store.slots.cancel(slotId, now().toISOString());
+
+/** Changes the default for the next slot; a running slot keeps its own length. */
+export async function changeDefaultLength(deltaMin: number): Promise<void> {
+  const { defaultLengthMin } = await store.settings.get();
+  await store.settings.put({ defaultLengthMin: adjustedLength(defaultLengthMin, deltaMin) });
+}
+
+/** Changes the cap of the Plan steppers; saved plans keep their counts. */
+export async function changeMaxPerCategory(delta: number): Promise<void> {
+  const { maxPerCategory } = await store.settings.get();
+  await store.settings.put({ maxPerCategory: adjustedMax(maxPerCategory, delta) });
+}
+
+export const backupFileName = (t: Date) =>
+  `slottracker-backup-${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}.json`;
+
+/** Downloads everything as `slottracker-backup-YYYY-MM-DD.json`. */
+export async function exportBackup(): Promise<void> {
+  const t = now();
+  const text = await store.exportJson(t.toISOString());
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = backupFileName(t);
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** All-or-nothing: the result says what is wrong with the file, and the data stays as it was. */
+export async function importBackup(file: File): Promise<Result> {
+  return store.importJson(await file.text());
+}
