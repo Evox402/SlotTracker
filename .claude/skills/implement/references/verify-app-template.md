@@ -1,7 +1,7 @@
-# Creating the `verify-app` skill (ticket #1)
+# Creating the `verify-app` skill (first ticket)
 
 Every later ticket is proven by driving the real app through this skill, so it must work cold, for
-an agent that has never seen the app. Ticket #1 creates it and proves it by running it once; every later ticket uses it for its evidence.
+an agent that has never seen the app. The first ticket creates it and proves it by running it once; every later ticket uses it for its evidence.
 
 Create `.claude/skills/verify-app/SKILL.md` + `features/` + `scripts/`, grounded in the real repo (no placeholders).
 

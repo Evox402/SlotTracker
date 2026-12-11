@@ -30,7 +30,7 @@ screenshots in `docs/design/screens/` show how they render. To click through it 
   States marked "none (prototype only)" have no screenshot; for them, the description in words is the reference.
 
 ## Tokens
-The prototype keeps these in its theme object (`t` in `Mix.dc.html`). Ticket #1 ports them into the Tailwind theme
+The prototype keeps these in its theme object (`t` in `Mix.dc.html`). Ticket #14 (Part 1) ports them into the Tailwind theme
 under these names.
 
 | Token | Light | Dark | Used for |
@@ -46,7 +46,7 @@ under these names.
 | `--cat-blue` | `#2F66D0` | same | category colour |
 | `--cat-green` | `#237A4B` | same | category colour |
 | `--cat-amber` | `#8F5E0F` | same | category colour |
-| `--cat-red`, `--cat-purple`, `--cat-teal` | picked in #1 | same | category colours, each ≥ 4.5:1 with white text |
+| `--cat-red`, `--cat-purple`, `--cat-teal` | picked in #14 | same | category colours, each ≥ 4.5:1 with white text |
 | `--font` | Manrope 400/600/700/800, bundled | | all text |
 | `--font-size-hero` | `26px` / 800 | | pace title; `28px` for screen titles; `56px` for timer digits |
 | `--font-size-tile` | `22px` / 800 | | tile names |
@@ -138,7 +138,7 @@ Light/dark: both, following the system setting. Fonts: Manrope, bundled so the a
 - **Accessibility:** "Remove item <name>" labels; the input has a visually hidden label "New item for <Category>".
 
 ### Settings
-- **Purpose / stories:** defaults and backup · PRD story 7 (and the storage status from ticket #1)
+- **Purpose / stories:** defaults and backup · PRD story 7 (and the storage status from ticket #14)
 - **Prototype:** `Mix.dc.html` (screen `settings`)
 - **Layout:** title → list card (default slot length, max slots per category, week starts Monday, theme: System) → "Backup" card with the hint and Export / Import buttons.
 - **States:**

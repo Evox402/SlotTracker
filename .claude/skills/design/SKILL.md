@@ -75,7 +75,7 @@ that doesn't work in practice), **propose a PRD change** as a separate question.
    Open a few with the Read tool and check they show what you expect.
 3. **`docs/DESIGN.md`** from [references/design-template.md](references/design-template.md). The token table
    carries the exact values from the source (canvas theme/props, or the `:root` block). It's the contract
-   ticket #1 ports into the app theme.
+   the first ticket ports into the app theme.
 
 ## 5. Check (mandatory)
 

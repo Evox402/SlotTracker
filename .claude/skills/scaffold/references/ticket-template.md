@@ -15,6 +15,8 @@ Use the glossary terms from `CLAUDE.md`. No file paths, because they go stale.
 <End-to-end behaviour from the user's point of view, 2–5 sentences.>
 
 ## Acceptance criteria
+<A ticket with several parts groups its criteria under `### Part 1: <name>`, `### Part 2: …`, the same
+headings as under What to build. Parts are built and proven in order.>
 - [ ] WHEN <situation/action> THEN <observable result>
 - [ ] WHEN <edge case / error> THEN <observable result>
 
@@ -26,7 +28,7 @@ what the screenshot or output must show. Plus which seam gets the automated test
 <Constraints, decisions from the brainstorm, risks. Optional.>
 ```
 
-## Ticket #1: walking skeleton (always first, always this shape)
+## Walking skeleton (Part 1 of the first ticket; its own ticket only in large projects)
 
 ```markdown
 **Blocked by:** None

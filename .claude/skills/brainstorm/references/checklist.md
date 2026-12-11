@@ -17,7 +17,7 @@ so anything left implicit here will be guessed later.
 - [ ] **Deployment**: where it runs and how the user gets updates. Who sets up hosting (often a one-time human step).
 - [ ] **Integrations**: external APIs, auth, keys. Where secrets live (never in the repo).
 - [ ] **Non-functional**: offline, performance budget, accessibility level, privacy, supported browsers/devices.
-- [ ] **Risks**: the 1–3 things most likely to go wrong or be unknown. Can a tiny spike in ticket #1 retire them?
+- [ ] **Risks**: the 1–3 things most likely to go wrong or be unknown. Can a tiny spike in the first ticket retire them?
 
 ## UX requirements (UI projects; input for `/design`, no mockups here)
 - [ ] **Look and feel**: mood in a few words, reference apps the user likes (and dislikes), light/dark, brand colours if any.

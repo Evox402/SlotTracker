@@ -46,19 +46,24 @@ Record each decision that was hard to make or would surprise a newcomer as an AD
 
 Draft tickets per [references/ticket-template.md](references/ticket-template.md):
 
-- **#1 is always the walking skeleton** (fixed template in that file). It creates the app shell, the
-  quality tooling, CI, deployment and the `verify-app` skill. Nothing else can start before it's merged.
-- All other tickets are **vertical slices**: a thin path through every layer that the user can see.
-  Each one fits in one fresh session with room left for proving and review. Every ticket pays a fixed cost
-  (a cold start, evidence, one review, CI), so prefer fewer, meatier slices over many tiny ones: a ticket is
-  a coherent user-visible step, typically one screen or flow with its states. Prefactoring comes first.
+- **Size tickets by the session budget, not by feature.** A ticket is as much as one `/implement` session
+  can build, prove and get reviewed, which for current models is a whole milestone (often 10–30 criteria).
+  Every ticket pays a fixed cost (cold start, evidence, one review, CI, a merge), so a small app gets
+  **1–3 tickets**: typically one per milestone. Split further only when a part would clearly overflow one
+  session, or when you want to use the app before the rest is built on top of it.
+- **The first ticket starts with the walking skeleton** (fixed part in the ticket template): app shell,
+  quality tooling, CI, deployment and the `verify-app` skill. It's Part 1 of the first ticket; it becomes a
+  ticket of its own only in a large project. Nothing else starts before it's merged.
+- A ticket with several **parts** (`### Part 1: …` under What to build and Acceptance criteria) is built and
+  proven part by part, in order. Each part is a **vertical slice**: a path through every layer that the user
+  can see. Prefactoring comes first.
 - Every ticket has: what to build (user's view), acceptance criteria (`WHEN … THEN …`, observable),
   **how to verify** (what to drive in the app to prove each criterion), a **Blocked by** line, and a **Design** line
   naming the DESIGN.md screens and states it builds. Slice along the screens and flows in DESIGN.md.
 - Acceptance criteria describe behaviour. Looks come from DESIGN.md, which is checked
   separately against its screenshots, so don't restate colours or layout in criteria.
 - Block a ticket only on tickets that truly gate it, so independent slices can run in parallel sessions.
-- Group into milestones: `M1 Walking skeleton`, then one milestone per coherent user-visible step.
+- Group into milestones, one per coherent user-visible step (the first includes the walking skeleton).
 
 **Checkpoint 2:** present the breakdown as a numbered list (title, milestone, blocked by, one-line
 deliverable) plus a Mermaid dependency graph. Ask: is the granularity right? Are the edges right? Should
@@ -67,7 +72,7 @@ any ticket be merged or split? Iterate until the user approves.
 ## 4. Project docs
 
 - `CLAUDE.md`: fill in the project name, one-line purpose, glossary (domain terms from the PRD) and
-  architecture pointers. Leave `## Commands` for ticket #1. Keep it under ~60 lines: only what an agent
+  architecture pointers. Leave `## Commands` for the first ticket. Keep it under ~60 lines: only what an agent
   can't see from the code.
 - `docs/coding-standards.md`: fill **Stack-specific** for the chosen stack.
 - `docs/agents/definition-of-done.md`: append the PRD's extra gates under **Project-specific gates**.

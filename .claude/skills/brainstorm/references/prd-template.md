@@ -44,7 +44,7 @@
 - **Extra definition-of-done gates:** <project-specific gates beyond the template defaults>
 
 ## Risks
-<1–3 risks, each with how/when it gets retired (e.g. a spike inside ticket #1).>
+<1–3 risks, each with how/when it gets retired (e.g. a spike inside the first ticket).>
 
 ## Open Questions
 <Only what the user agreed may wait: question, who decides, by when (/design, /scaffold, a ticket).

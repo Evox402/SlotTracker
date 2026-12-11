@@ -41,13 +41,15 @@ Run artifacts go to `.agent/<N>/` (gitignored): `evidence/`, `criteria.md`, `rev
 
 ## 3. Build: red → green, one slice at a time
 
+- **Tickets with parts** (`### Part 1: …`): build and prove them in order. Run the gates and capture the
+  evidence for a part's criteria before starting the next part, and commit at each part boundary.
 - One failing test for the next behaviour → see it fail → minimum code to pass → repeat. Not all tests up front.
 - **Bug tickets:** first a test that reproduces the bug and fails, then the fix.
 - Tests check behaviour through public interfaces, with expected values from the ticket or spec, not recomputed
   the way the code does. Mock only at system boundaries.
 - Run typecheck and the relevant test file often. UI behaviour also gets a Playwright e2e test for the main flow.
 - User-facing behaviour changed → update or add its file in `.claude/skills/verify-app/features/`.
-- **Ticket #1 only:** port DESIGN.md's Tokens table into the app theme (same names and values), and create the
+- **Walking skeleton (first ticket):** port DESIGN.md's Tokens table into the app theme (same names and values), and create the
   `verify-app` skill per [references/verify-app-template.md](references/verify-app-template.md).
 - Commit as you go: `feat: … (#N)`.
 

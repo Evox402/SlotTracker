@@ -13,7 +13,7 @@
   e2e tests, evidence and review use exactly these.
 
 ## Tokens
-Exact values from the source. Ticket #1 ports these into the app theme under these names.
+Exact values from the source. The first ticket ports these into the app theme under these names.
 
 | Token | Value (light) | Value (dark) | Used for |
 |---|---|---|---|

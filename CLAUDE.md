@@ -3,11 +3,11 @@
 Mobile PWA that fights decision fatigue: plan a few time slots per week across a few categories, then start one with a single tap.
 
 ## Commands
-<Filled by ticket #1: dev, check, build, test:e2e, preview. Verification: the `verify-app` skill.>
+<Filled by the first ticket (#14): dev, check, build, test:e2e, preview. Verification: the `verify-app` skill.>
 
 ## Architecture
 See `docs/PRD.md` (what), `docs/SPEC.md` (design at setup, frozen), `docs/adr/` (decisions since), the GitHub issues
-(tickets; dependency graph in the setup PR #6) and `docs/design/` (look: direction E, screenshots + tokens). Key modules:
+(two tickets: #14 core loop, then #15 full week) and `docs/design/` (look: direction E, screenshots + tokens). Key modules:
 - `domain/week`, `domain/rules`: pure logic (weeks, plans, lock, expiry, pace, timer). Most tests live here.
 - `store`: Dexie repository + JSON export/import. Week state is derived, never stored (ADR 0001).
 - `app`: hooks (view models) and commands. `clock` and `alert` are the side-effect edges. `ui`: screens.
