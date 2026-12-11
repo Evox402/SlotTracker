@@ -28,7 +28,11 @@ each other, so they outlive the session.
   **Fix mode:** `scripts/tracker.sh pr-for-issue N`, check out that PR's head branch, and read the comments with
   `scripts/tracker.sh pr-view <pr>`: they are the work list. Then continue at step 2 with only those.
 - `mkdir -p .agent/N/evidence && echo N > .agent/current` (the Stop hook runs the gates while this file exists).
-- `BASE=$(git merge-base HEAD origin/main)`.
+- Record the base commit before your first commit: `git rev-parse HEAD > .agent/N/base` (a new session's
+  branch starts at main). **Fix mode:** the branch already has commits, so
+  `git fetch -q --unshallow origin 2>/dev/null; git fetch -q origin main; git merge-base HEAD origin/main > .agent/N/base`.
+  Don't compute it later with `merge-base` in a fresh cloud clone: it is shallow and returns the wrong commit.
+  BASE below means `$(cat .agent/N/base)`; `git log --oneline BASE..HEAD` must list only this ticket's commits.
 
 ## 2. Read (only what the ticket needs)
 
@@ -83,8 +87,9 @@ the window) → commit, write `.agent/N/handoff.md` (done, left, next step) and 
    | P1.1 | WHEN … THEN … | PASS | p1-ac1-mobile.png, p1-ac1-after-reload-mobile.png |
    | P1.3 | WHEN `npm run check` runs THEN … | PASS | test: domain/week.test.ts (12 tests) |
    ```
-   Verdict: `PASS`, `FAIL` or `N/A` (with the reason in the Evidence cell). Evidence: file names in
-   `.agent/N/evidence/`, comma-separated, or `test: <file> > <name>` / `cmd: <command>` for non-UI proof.
+   Verdict: `PASS`, `FAIL` or `N/A` (with the reason in the Evidence cell). Evidence: items separated by `;`.
+   An item is a file in `.agent/N/evidence/` (several files may share one item, comma-separated), or
+   `test: <file> > <name>` / `cmd: <command>` for non-UI proof.
    `scripts/tracker.sh proof` checks this file, so the format is not optional.
 
 A criterion you can't prove is not done: fix it, or it goes to the PR as FAIL with `needs-human`.

@@ -253,6 +253,24 @@ cmd_evidence() {
   for f in $(cd "$2" && find . -type f | sed 's#^\./##' | sort); do link "$d" "$f"; echo; done
 }
 
+# split_evidence CELL -> one item per line. Items are separated by ";". Inside a chunk, leading comma-separated
+# file names become separate items; from the first part that isn't a file name (a test name, a command, which may
+# contain commas itself) the rest of the chunk stays one item.
+split_evidence() {
+  local chunk p rest
+  local chunks parts; IFS=';' read -ra chunks <<<"$1"
+  for chunk in "${chunks[@]}"; do
+    IFS=',' read -ra parts <<<"$chunk"; rest=""
+    for p in "${parts[@]}"; do
+      if [[ -n $rest ]]; then rest+=",$p"; continue; fi
+      p=$(echo "$p" | sed 's/^ *//; s/ *$//'); [[ -z $p ]] && continue
+      if [[ $p =~ ^[^\ :]+\.[A-Za-z0-9]+$ ]]; then echo "$p"; else rest=$p; fi
+    done
+    [[ -n $rest ]] && echo "$rest" | sed 's/^ *//; s/ *$//'
+  done
+  return 0
+}
+
 # blocker count in a review report: lines starting with "- [blocker]"
 blockers_in() { grep -cE '^[[:space:]]*-[[:space:]]*\[blocker\]' "$1" || true; }
 
@@ -284,11 +302,9 @@ cmd_proof() {
     case ${v^^} in *PASS*|*FAIL*|*N/A*) ;; *) problems+=("$id: verdict must be PASS, FAIL or N/A (got '$v')");; esac
     [[ ${v^^} == *FAIL* ]] && problems+=("$id: FAIL")
     [[ -z $e || $e == "-" ]] && problems+=("$id: no evidence")
-    local items; IFS=',' read -ra items <<<"$e"
-    for f in "${items[@]}"; do
-      f=$(echo "$f" | sed 's/^ *//; s/ *$//')
-      [[ $f =~ ^[^\ :]+\.[a-z0-9]+$ && ! -f $ev/$f ]] && problems+=("$id: evidence file $f not in $ev")
-    done
+    while IFS= read -r f; do
+      [[ $f =~ ^[^\ :]+\.[A-Za-z0-9]+$ && ! -f $ev/$f ]] && problems+=("$id: evidence file $f not in $ev")
+    done < <(split_evidence "$e")
   done <<<"$rows"
   local nb=0 nr=0
   if [[ -f $rev ]]; then
@@ -319,11 +335,9 @@ cmd_proof() {
     while IFS=$'\t' read -r id c v e; do
       local cell="" icon="✅"
       [[ ${v^^} == *FAIL* ]] && icon="❌"; [[ ${v^^} == *N/A* ]] && icon="➖"
-      local items; IFS=',' read -ra items <<<"$e"
-      for f in "${items[@]}"; do
-        f=$(echo "$f" | sed 's/^ *//; s/ *$//')
-        if [[ -n $f && -f $ev/$f ]]; then cell+="$(link "$d" "$f") "; else cell+="\`$f\` "; fi
-      done
+      while IFS= read -r f; do
+        if [[ -f $ev/$f ]]; then cell+="$(link "$d" "$f") "; else cell+="\`$f\` "; fi
+      done < <(split_evidence "$e")
       echo "| $id | $c | $icon $v | $cell|"
     done <<<"$rows"
     echo
