@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Drives the production build like a user and saves viewport-sized screenshots.
 // Usage: node drive.mjs <flow> <viewport> <evidenceDir> [baseUrl]
-//   flow:     setup | planning | slot | pwa   (see features/)
+//   flow:     setup | planning | slot | pwa | rollover | sunday | bonus | backup   (see features/)
 //   viewport: mobile (390x844, the only viewport in docs/DESIGN.md)
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -14,7 +14,7 @@ const [flow, viewportName = 'mobile', outDir = '.agent/evidence', baseUrl = 'htt
 const VIEWPORTS = { mobile: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 } };
 const viewport = VIEWPORTS[viewportName];
 if (!flow || !viewport) {
-  console.error('usage: drive.mjs <setup|planning|slot|pwa> mobile <evidenceDir> [baseUrl]');
+  console.error('usage: drive.mjs <setup|planning|slot|pwa|rollover|sunday|bonus|backup> mobile <evidenceDir> [baseUrl]');
   process.exit(2);
 }
 fs.mkdirSync(outDir, { recursive: true });
@@ -91,6 +91,19 @@ const planThree = async () => {
   await shot('p2-ac1-plan');
   await click('button', 'Plan 5 slots');
   await see(page.getByRole('heading', { name: '5 slots left, 4 days to go' }));
+};
+
+const finishSlot = async (name) => {
+  await click('button', name);
+  await click('button', 'Done', { exact: true });
+};
+const jumpTo = async (iso) => {
+  await page.clock.setSystemTime(new Date(iso));
+  await page.reload();
+};
+const fourOfFive = async () => {
+  for (const n of [/^Games.*2 left/, /^Games.*1 left/, /^Reading.*2 left/, /^Reading.*1 left/]) await finishSlot(n);
+  await see(page.getByText('4 of 5 done'));
 };
 
 const flows = {
@@ -214,6 +227,152 @@ const flows = {
     await click('button', 'Delete', { exact: true });
     await see(page.getByRole('alert'));
     await shot('p3-ac10-delete-refused');
+  },
+
+  async rollover() {
+    await open();
+    await planThree();
+    await click('button', 'Edit plan');
+    notes.noRecapWithoutPreviousWeek = (await page.getByRole('region', { name: 'Last week' }).count()) === 0 && (await page.getByRole('button', { name: 'Same as last week' }).count()) === 0;
+    await shot('p1-ac2-no-previous-week');
+    await click('button', 'Plan 5 slots');
+    await fourOfFive();
+    await shot('p1-ac1-thursday-4-of-5');
+    await jumpTo('2026-12-14T00:01:00+01:00');
+    await see(page.getByRole('heading', { name: 'No plan for this week' }));
+    await shot('p1-ac1-monday-no-plan');
+    await click('button', 'Plan this week');
+    await see(page.getByRole('region', { name: 'Last week' }));
+    notes.recap = await page.getByRole('region', { name: 'Last week' }).innerText();
+    await shot('p1-ac2-recap-prefilled');
+    await click('button', 'One slot more for Games');
+    await click('button', 'One slot less for Project');
+    await shot('p1-ac3-steppers-changed');
+    await click('button', 'Same as last week');
+    await shot('p1-ac3-same-as-last-week');
+    await click('button', 'Plan 5 slots');
+    await see(page.getByRole('heading', { name: '5 slots left, 7 days to go' }));
+    await shot('p1-ac1-monday-new-plan');
+  },
+
+  async sunday() {
+    await open();
+    await planThree();
+    await fourOfFive();
+    await jumpTo('2026-12-13T10:00:00+01:00');
+    await see(page.getByRole('button', { name: 'Plan next week' }));
+    await shot('p1-ac4-sunday-home');
+    await click('button', 'Plan next week');
+    await see(page.getByRole('region', { name: 'Last week' }));
+    await click('button', 'One slot less for Reading');
+    await shot('p1-ac4-plan-next-week');
+    await click('button', 'Plan 4 slots');
+    await see(page.getByRole('heading', { name: '1 slot left, 1 day to go' }));
+    await jumpTo('2026-12-13T23:50:00+01:00');
+    await click('button', /^Project.*1 left/);
+    await shot('p1-ac5-started-sunday-2350');
+    await click('button', '← Week');
+    await jumpTo('2026-12-14T00:10:00+01:00');
+    await click('button', /^Project running/);
+    await shot('p1-ac5-after-midnight-overtime');
+    await click('button', 'Done', { exact: true });
+    await see(page.getByRole('heading', { name: '4 slots left, 7 days to go' }));
+    await shot('p1-ac4-monday-next-week-active');
+    notes.mondayPlanEditable = await page.getByRole('button', { name: 'Edit plan' }).isVisible();
+    await click('button', 'Edit plan');
+    await see(page.getByRole('region', { name: 'Last week' }));
+    notes.recap = await page.getByRole('region', { name: 'Last week' }).innerText();
+    await shot('p1-ac5-recap-counts-old-week');
+  },
+
+  async bonus() {
+    await open();
+    await planThree();
+    await click('button', 'Edit plan');
+    await plus('Games', 1);
+    await click('button', 'Plan 6 slots');
+    for (const n of [/^Games.*3 left/, /^Games.*2 left/, /^Games.*1 left/, /^Project.*1 left/, /^Reading.*2 left/]) await finishSlot(n);
+    notes.noBonusBeforeComplete = (await page.getByText('Week complete.').count()) === 0;
+    await shot('p1-ac6-one-left');
+    await finishSlot(/^Reading.*1 left/);
+    await see(page.getByText('Week complete.'));
+    await shot('p1-ac6-week-complete');
+    await click('button', 'Add bonus slot');
+    await shot('p1-ac7-pick-category');
+    await click('button', 'Games, add bonus slot');
+    await see(page.getByRole('button', { name: /^Games.*1 left/ }));
+    await shot('p1-ac7-tile-back');
+    await page.reload();
+    await see(page.getByRole('button', { name: /^Games.*1 left/ }));
+    await shot('p1-ac7-after-reload');
+  },
+
+  async backup() {
+    await open();
+    await planThree();
+    await finishSlot(/^Games.*2 left/);
+    await click('button', 'Settings');
+    await shot('p2-ac1-settings');
+    await click('button', 'Default slot length: 15 minutes more');
+    await shot('p2-ac1-length-75');
+    await click('button', 'Week');
+    await click('button', /^Games.*1 left/);
+    await see(page.getByText('75 min slot'));
+    await shot('p2-ac1-next-slot-75');
+    await click('button', 'Cancel · give slot back');
+    await click('button', 'Settings');
+    for (let i = 0; i < 2; i++) await click('button', 'Max slots per category: one less');
+    await shot('p2-ac2-max-1');
+    await click('button', 'Week');
+    await click('button', 'View plan');
+    await shot('p2-ac2-plan-max-1-unchanged');
+    await click('button', '← Back');
+    await click('button', 'Settings');
+    await click('button', 'Max slots per category: one more');
+    await click('button', 'Max slots per category: one more');
+    const download = page.waitForEvent('download');
+    await click('button', 'Export');
+    const file = await download;
+    const backupPath = path.join(outDir, 'p2-backup.json');
+    await file.saveAs(backupPath);
+    notes.exportName = file.suggestedFilename();
+    notes.exportKeys = Object.keys(JSON.parse(fs.readFileSync(backupPath, 'utf8'))).sort();
+    await shot('p2-ac3-exported');
+
+    await click('button', 'Import');
+    await see(page.getByRole('alertdialog', { name: 'Replaces all current data' }));
+    await shot('p2-ac6-confirm');
+    await click('button', 'Replace');
+    const bad = path.join(outDir, 'p2-corrupt.json');
+    fs.writeFileSync(bad, JSON.stringify({ app: 'slottracker', schema: 1, settings: { defaultLengthMin: 60, maxPerCategory: 3, setupDone: true }, categories: [], plans: [{ weekStart: '2026-12-07', allocations: { ghost: 1 }, bonus: {} }], slots: [] }));
+    await page.locator('input[type=file]').setInputFiles(bad);
+    await see(page.getByRole('alert').filter({ hasText: 'Import failed' }));
+    notes.importError = await page.getByRole('alert').filter({ hasText: 'Import failed' }).innerText();
+    await shot('p2-ac5-import-error');
+    await click('button', 'Week');
+    await see(page.getByText('1 of 5 done'));
+    await shot('p2-ac5-data-unchanged');
+
+    await page.evaluate(() => new Promise((resolve) => {
+      const r = indexedDB.deleteDatabase('slottracker');
+      r.onsuccess = r.onblocked = () => resolve();
+    }));
+    await page.reload();
+    await see(page.getByRole('heading', { name: 'Create your categories' }));
+    await shot('p2-ac4-fresh-install');
+    await page.locator('input[type=file]').setInputFiles(backupPath);
+    await see(page.getByText('1 of 5 done'));
+    await shot('p2-ac4-restored-home');
+    await click('button', 'Settings');
+    await shot('p2-ac4-restored-settings');
+    await click('button', 'Categories');
+    await shot('p2-ac4-restored-categories');
+    await click('button', 'Week');
+    await jumpTo('2026-12-14T09:00:00+01:00');
+    await click('button', 'Plan this week');
+    await see(page.getByRole('region', { name: 'Last week' }));
+    notes.recap = await page.getByRole('region', { name: 'Last week' }).innerText();
+    await shot('p2-ac4-restored-recap');
   },
 
   async pwa() {

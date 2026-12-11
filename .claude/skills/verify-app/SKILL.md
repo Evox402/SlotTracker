@@ -25,7 +25,7 @@ node $S/doctor.mjs      # port answers, page title "SlotTracker", no console err
 
 ## 3. Drive
 ```bash
-node $S/drive.mjs <flow> mobile .agent/<N>/evidence      # flows: setup | planning | slot | pwa
+node $S/drive.mjs <flow> mobile .agent/<N>/evidence      # flows: setup | planning | slot | pwa | rollover | sunday | bonus | backup
 ```
 Each flow starts from empty storage in a fresh browser context, with the time fixed by `page.clock` to
 **Thursday 2026-12-10 12:00 (Europe/Berlin)** and `navigator.vibrate` stubbed to count calls. It saves viewport-sized
