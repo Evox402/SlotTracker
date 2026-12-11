@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adjustedLength, availableColors, canAddCategory, canAddItem, canDeleteCategory, canEditPlan, canStart, clampCount, timerState, weekView } from './rules';
+import { adjustedLength, availableColors, canAddBonus, canAddCategory, canAddItem, canDeleteCategory, canEditPlan, canStart, clampCount, planDraft, recap, timerState, weekView } from './rules';
 import { DEFAULT_SETTINGS, type Category, type SlotRecord, type WeekPlan } from './types';
 
 const THURSDAY = new Date(2026, 11, 10, 12, 0);
@@ -170,5 +170,121 @@ describe('adjustedLength', () => {
     expect(adjustedLength(60, -15)).toBe(45);
     expect(adjustedLength(15, -15)).toBe(15);
     expect(adjustedLength(240, 15)).toBe(240);
+  });
+});
+
+// Week cycle (ticket #15, part 1). WEEK = Mon 2026-12-07 … Sun 2026-12-13; NEXT = Mon 2026-12-14.
+const NEXT = '2026-12-14';
+const inWeek = (weekStart: string, categoryId: string, startedAt: Date, endedAt: Date, status: 'done' | 'cancelled' = 'done'): SlotRecord => ({
+  id: `s${++n}`, categoryId, weekStart, startedAt: startedAt.toISOString(), lengthMin: 60, status, endedAt: endedAt.toISOString(),
+});
+
+describe('week rollover', () => {
+  const lastWeekSlots = [
+    done('g', new Date(2026, 11, 8, 10)), done('g', new Date(2026, 11, 9, 10)),
+    done('r', new Date(2026, 11, 10, 10)), done('r', new Date(2026, 11, 11, 10)),
+  ];
+  const mondayNight = new Date(2026, 11, 14, 0, 1);
+  const viewAt = (now: Date, p: WeekPlan | undefined, slots: SlotRecord[]) =>
+    weekView({ plan: p, slots, categories, now, settings: DEFAULT_SETTINGS });
+
+  it('shows the new week without a plan on Monday 00:01 when none was saved, unlocked and with nothing running', () => {
+    const v = viewAt(mondayNight, undefined, []);
+    expect(v).toMatchObject({ weekStart: NEXT, hasPlan: false, locked: false, running: null });
+    expect(v.tiles).toEqual([]);
+  });
+
+  it('shows the saved plan of the new week, unlocked, with last week\'s slots ignored', () => {
+    const next: WeekPlan = { weekStart: NEXT, allocations: { g: 1, p: 1 }, bonus: {} };
+    const v = viewAt(mondayNight, next, lastWeekSlots);
+    expect(v.weekStart).toBe(NEXT);
+    expect(v.locked).toBe(false);
+    expect(v.pace).toEqual({ left: 2, total: 2, done: 0, daysLeft: 7, status: 'on-track' });
+  });
+
+  it('is still the old week at Sunday 23:59 and the new week at Monday 00:00 across a DST change (Berlin, 2026-10-25/26)', () => {
+    expect(viewAt(new Date(2026, 9, 25, 23, 59), undefined, []).weekStart).toBe('2026-10-19');
+    expect(viewAt(new Date(2026, 9, 26, 0, 0), undefined, []).weekStart).toBe('2026-10-26');
+    expect(viewAt(new Date(2026, 2, 29, 23, 59), undefined, []).weekStart).toBe('2026-03-23');
+    expect(viewAt(new Date(2026, 2, 30, 0, 0), undefined, []).weekStart).toBe('2026-03-30');
+  });
+});
+
+describe('recap', () => {
+  const fourOfFive = [
+    done('g', new Date(2026, 11, 8, 10)), done('g', new Date(2026, 11, 9, 10)),
+    done('r', new Date(2026, 11, 10, 10)), done('r', new Date(2026, 11, 11, 10)),
+    cancelled('p'),
+  ];
+  it('counts done against planned per category: 4 of 5, Games 2/2, Project 0/1, Reading 2/2', () => {
+    const r = recap(plan, fourOfFive, categories);
+    expect(r.done).toBe(4);
+    expect(r.planned).toBe(5);
+    expect(r.rows.map((x) => `${x.category.name} ${x.done}/${x.planned}`)).toEqual(['Games 2/2', 'Project 0/1', 'Reading 2/2']);
+  });
+  it('counts the planned-but-not-done slots as expired; cancelled ones are not done', () => {
+    expect(recap(plan, fourOfFive, categories).expired).toBe(1);
+    expect(recap(plan, [], categories).expired).toBe(5);
+    expect(recap(plan, fourOfFive.slice(0, 4), categories).expired).toBe(1);
+  });
+  it('includes bonus slots in planned and done', () => {
+    const r = recap({ ...plan, bonus: { g: 1 } }, [...fourOfFive, done('g', new Date(2026, 11, 12, 10))], categories);
+    expect(r.rows.find((x) => x.category.id === 'g')).toMatchObject({ done: 3, planned: 3 });
+    expect(r.done).toBe(5);
+    expect(r.planned).toBe(6);
+  });
+  it('only counts slots started in that week and keeps archived categories by name', () => {
+    const other = inWeek('2026-11-30', 'g', new Date(2026, 10, 30, 9), new Date(2026, 10, 30, 10));
+    const r = recap(plan, [other, ...fourOfFive], [games, { ...project, archivedAt: '2026-12-12T00:00:00Z' }, reading]);
+    expect(r.done).toBe(4);
+    expect(r.rows.map((x) => x.category.name)).toEqual(['Games', 'Project', 'Reading']);
+  });
+  it('credits a slot started Sunday 23:50 and finished Monday 00:10 to the week it started in', () => {
+    const late = inWeek(WEEK, 'p', new Date(2026, 11, 13, 23, 50), new Date(2026, 11, 14, 0, 10));
+    const r = recap(plan, [...fourOfFive.slice(0, 4), late], categories);
+    expect(r.done).toBe(5);
+    expect(r.expired).toBe(0);
+    expect(r.rows.find((x) => x.category.id === 'p')).toMatchObject({ done: 1, planned: 1 });
+    const monday = weekView({ plan: undefined, slots: [late], categories, now: new Date(2026, 11, 14, 0, 11), settings: DEFAULT_SETTINGS });
+    expect(monday.pace.done).toBe(0);
+    expect(monday.strip.every((d) => d.dots.length === 0)).toBe(true);
+  });
+  it('skips categories with nothing planned and nothing done', () => {
+    expect(recap({ ...plan, allocations: { g: 2 } }, [], categories).rows.map((x) => x.category.name)).toEqual(['Games']);
+  });
+});
+
+describe('planDraft', () => {
+  it('pre-fills last week\'s allocations for active categories, clamped to the max, 0 for unplanned ones', () => {
+    const last: WeekPlan = { weekStart: WEEK, allocations: { g: 5, p: 1, gone: 2 }, bonus: { g: 1 } };
+    expect(planDraft(last, [games, project, reading], 3)).toEqual({ g: 3, p: 1, r: 0 });
+    expect(planDraft(last, [games, { ...project, archivedAt: '2026-12-12T00:00:00Z' }], 3)).toEqual({ g: 3 });
+  });
+  it('is all zero without a previous plan', () => {
+    expect(planDraft(undefined, categories, 3)).toEqual({ g: 0, p: 0, r: 0 });
+  });
+});
+
+describe('bonus slots', () => {
+  const allDone = [
+    done('g', new Date(2026, 11, 8, 10)), done('g', new Date(2026, 11, 9, 10)), done('p', new Date(2026, 11, 8, 12)),
+    done('r', new Date(2026, 11, 10, 10)), done('r', new Date(2026, 11, 11, 10)),
+  ];
+  it('is complete only when every planned slot is done and none runs', () => {
+    expect(view(allDone).complete).toBe(true);
+    expect(view(allDone.slice(1)).complete).toBe(false);
+    expect(view([...allDone.slice(1), running('g')]).complete).toBe(false);
+    expect(view([], null).complete).toBe(false);
+  });
+  it('allows a bonus slot only when the week is complete', () => {
+    expect(canAddBonus(view(allDone))).toEqual({ ok: true });
+    expect(canAddBonus(view(allDone.slice(1)))).toEqual({ ok: false, reason: 'not-complete' });
+    expect(canAddBonus(view([], null))).toEqual({ ok: false, reason: 'not-complete' });
+  });
+  it('a bonus in a category already at its max gives it one open slot again and updates pace', () => {
+    const v = view(allDone, { ...plan, bonus: { g: 1 } });
+    expect(v.complete).toBe(false);
+    expect(v.tiles.map((t) => [t.category.name, t.open])).toEqual([['Games', 1]]);
+    expect(v.pace).toEqual({ left: 1, total: 6, done: 5, daysLeft: 4, status: 'on-track' });
   });
 });

@@ -2,6 +2,7 @@ import { now } from '../clock';
 import {
   adjustedLength,
   availableColors,
+  canAddBonus,
   canAddCategory,
   canAddItem,
   canDeleteCategory,
@@ -11,8 +12,8 @@ import {
   type Ok,
   type Refusal,
 } from '../domain/rules';
-import { weekStartOf } from '../domain/week';
-import type { ColorKey } from '../domain/types';
+import { nextWeek } from '../domain/week';
+import type { ColorKey, WeekKey } from '../domain/types';
 import { store } from './store';
 import { loadWeekData, viewOf } from './week-data';
 
@@ -72,13 +73,30 @@ export async function deleteCategory(categoryId: string): Promise<Ok | Refusal<'
   return { ok: true };
 }
 
-export async function savePlan(allocations: Record<string, number>): Promise<Ok | Refusal<'locked'>> {
-  const { data, view, t } = await currentView();
-  const allowed = canEditPlan(view);
-  if (!allowed.ok) return allowed;
+/** Saves the plan of this week (until its first slot starts) or of the next one (always open). */
+export async function savePlan(allocations: Record<string, number>, weekStart?: WeekKey): Promise<Ok | Refusal<'locked' | 'out-of-range'>> {
+  const { data, view } = await currentView();
+  const target = weekStart ?? view.weekStart;
+  if (target !== view.weekStart && target !== nextWeek(view.weekStart)) return { ok: false, reason: 'out-of-range' };
+  if (target === view.weekStart) {
+    const allowed = canEditPlan(view);
+    if (!allowed.ok) return allowed;
+  }
   const max = data.settings.maxPerCategory;
   const clamped = Object.fromEntries(Object.entries(allocations).map(([id, n]) => [id, clampCount(n, max)]));
-  await store.plans.put({ weekStart: weekStartOf(t), allocations: clamped, bonus: data.plan?.bonus ?? {} });
+  const existing = target === view.weekStart ? data.plan : await store.plans.get(target);
+  await store.plans.put({ weekStart: target, allocations: clamped, bonus: existing?.bonus ?? {} });
+  return { ok: true };
+}
+
+/** One more open slot in a category this week, regardless of the per-category max. */
+export async function addBonus(categoryId: string): Promise<Ok | Refusal<'not-complete' | 'unknown-category'>> {
+  const { data, view } = await currentView();
+  const allowed = canAddBonus(view);
+  if (!allowed.ok || !data.plan) return { ok: false, reason: 'not-complete' };
+  if (!data.categories.some((c) => c.id === categoryId && !c.archivedAt)) return { ok: false, reason: 'unknown-category' };
+  const bonus = { ...data.plan.bonus, [categoryId]: (data.plan.bonus[categoryId] ?? 0) + 1 };
+  await store.plans.put({ ...data.plan, bonus });
   return { ok: true };
 }
 

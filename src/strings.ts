@@ -1,3 +1,5 @@
+import type { Recap } from './domain/rules';
+
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export const strings = {
@@ -40,6 +42,9 @@ export const strings = {
     hint: (max: number) => `Max ${max} per category · editable until your first slot starts`,
     save: (n: number) => `Plan ${plural(n, 'slot', 'slots')}`,
     locked: 'Locked for this week',
+    lastWeek: 'Last week',
+    recap: (r: Recap) => [`${r.done} of ${r.planned} done`, ...r.rows.map((x) => `${x.category.name} ${x.done}/${x.planned}`)].join(' · '),
+    sameAsLast: 'Same as last week',
     less: (name: string) => `One slot less for ${name}`,
     more: (name: string) => `One slot more for ${name}`,
   },
@@ -68,6 +73,12 @@ export const strings = {
     dayNames: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
     dayLabel: (day: string, n: number) => `${day}, ${plural(n, 'slot', 'slots')} done`,
     weekLabel: (n: number, range: string, day: string) => `Week ${n} · ${range} · ${day}`,
+    planNext: 'Plan next week',
+    complete: 'Week complete.',
+    addBonus: 'Add bonus slot',
+    bonusPick: 'Pick a category for the bonus slot',
+    bonusCancel: 'Cancel',
+    bonusFor: (name: string) => `${name}, add bonus slot`,
     runningBlocks: 'Finish the running slot first',
   },
   timer: {

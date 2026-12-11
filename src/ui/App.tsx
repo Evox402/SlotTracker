@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { dismissError, useError } from '../app/errors';
 import { WeekProvider, useWeek } from '../app/week-context';
+import { nextWeek } from '../domain/week';
 import { strings } from '../strings';
 import { CategoryList } from './CategoryList';
 import { PlanScreen } from './PlanScreen';
@@ -10,7 +11,7 @@ import { TabBar, type Tab } from './TabBar';
 import { TimerScreen } from './TimerScreen';
 import { WeekScreen } from './WeekScreen';
 
-type Overlay = 'timer' | 'plan' | null;
+type Overlay = 'timer' | 'plan' | 'plan-next' | null;
 
 function Shell() {
   const { data, view } = useWeek();
@@ -35,7 +36,8 @@ function Shell() {
   } else if (tab === 'settings') screen = <SettingsScreen />;
   else if (overlay === 'timer' && view.running) screen = <TimerScreen onClose={() => setOverlay(null)} />;
   else if (overlay === 'plan') screen = <PlanScreen onBack={() => setOverlay(null)} onSaved={() => setOverlay(null)} />;
-  else screen = <WeekScreen onOpenTimer={() => setOverlay('timer')} onOpenPlan={() => setOverlay('plan')} />;
+  else if (overlay === 'plan-next') screen = <PlanScreen target={nextWeek(view.weekStart)} onBack={() => setOverlay(null)} onSaved={() => setOverlay(null)} />;
+  else screen = <WeekScreen onOpenTimer={() => setOverlay('timer')} onOpenPlan={() => setOverlay('plan')} onOpenNextPlan={() => setOverlay('plan-next')} />;
 
   return (
     <Frame tabs={<TabBar active={tab} onSelect={select} />}>
