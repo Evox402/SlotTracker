@@ -164,6 +164,7 @@ cmd_pr_create() {
     esac
   done
   [[ -n "$head" && -n "$title" && -f "$body" ]] || die "usage: pr-create --head B --title T --body-file F [--base main] [--draft]"
+  require_proof "$body"
   local existing
   existing=$(gh api "repos/$(r)/pulls?state=open&head=${R%%/*}:$head" --jq '.[0].html_url // empty')
   if [[ -n "$existing" ]]; then
@@ -183,6 +184,7 @@ cmd_edit() {
 # pr-edit N --body-file F  -> replace a PR's body (e.g. the CI result after polling)
 cmd_pr_edit() {
   [[ $# -eq 3 && $2 == --body-file && -f $3 ]] || die "usage: pr-edit <pr> --body-file F"
+  require_proof "$3"
   gh api -X PATCH "repos/$(r)/pulls/$1" -F body=@"$3" --jq '.html_url'
 }
 
@@ -212,11 +214,10 @@ cmd_checks() {
     '.check_runs[] | "\(.name): \(.status) \(.conclusion // "")"'
 }
 
-# evidence N DIR -> pushes DIR's files to the orphan branch `evidence` under N/<commit>/ and prints markdown links.
+# push_dir N DIR -> copies DIR's files to the orphan branch `evidence` under N/<commit>/, prints that folder.
 # Keeps screenshots out of main's history while making them viewable from the PR. The commit folder makes every
 # upload immutable, so a later run (or a re-run of the ticket) never changes the images in an older PR.
-cmd_evidence() {
-  [[ $# -eq 2 && -d $2 ]] || die "usage: evidence <issue-n> <dir>"
+push_dir() {
   local n=$1 src; src=$(cd "$2" && pwd)
   local d; d="$n/$(git rev-parse --short HEAD)"
   local wt; wt=$(mktemp -d)
@@ -228,18 +229,123 @@ cmd_evidence() {
     (cd "$wt" && git checkout -q --orphan "evidence-tmp-$$" && git rm -rqf . && git clean -fdq)
   fi
   mkdir -p "$wt/$d"; cp -r "$src"/. "$wt/$d/"
-  (cd "$wt" && git add -A && git commit -qm "Evidence for #$n" \
-    && { git push -q origin HEAD:refs/heads/evidence 2>/tmp/evidence-push.log || { cat /tmp/evidence-push.log >&2; exit 1; }; })
+  (cd "$wt" && git add -A && { git diff --cached --quiet || git commit -qm "Evidence for #$n"; } \
+    && { git push -q origin HEAD:refs/heads/evidence 2>/tmp/evidence-push.log || { cat /tmp/evidence-push.log >&2; exit 1; }; }) >&2 \
+    || { git worktree remove --force "$wt"; return 1; }
   git worktree remove --force "$wt"
   git branch -D "evidence-tmp-$$" >/dev/null 2>&1 || true
-  local f
-  for f in $(cd "$src" && find . -type f | sed 's#^\./##' | sort); do
-    case $f in
-      *.png|*.jpg|*.jpeg|*.gif|*.webp) u="https://github.com/$(r)/blob/evidence/$d/$f?raw=true"
-        echo "<a href=\"$u\"><img src=\"$u\" width=\"180\" alt=\"$f\"></a>";;
-      *) echo "[${f}](https://github.com/$(r)/blob/evidence/$d/$f)";;
-    esac
-  done
+  echo "$d"
+}
+
+# link D FILE -> thumbnail for images, plain link otherwise
+link() {
+  local u="https://github.com/$(r)/blob/evidence/$1/$2"
+  case $2 in
+    *.png|*.jpg|*.jpeg|*.gif|*.webp) echo -n "<a href=\"$u?raw=true\"><img src=\"$u?raw=true\" width=\"160\" alt=\"$2\"></a>";;
+    *) echo -n "[$2]($u)";;
+  esac
+}
+
+# evidence N DIR -> pushes DIR and prints markdown links (for ad-hoc evidence; /implement uses `proof`).
+cmd_evidence() {
+  [[ $# -eq 2 && -d $2 ]] || die "usage: evidence <issue-n> <dir>"
+  local d f; d=$(push_dir "$1" "$2") || die "evidence upload failed"
+  for f in $(cd "$2" && find . -type f | sed 's#^\./##' | sort); do link "$d" "$f"; echo; done
+}
+
+# blocker count in a review report: lines starting with "- [blocker]"
+blockers_in() { grep -cE '^[[:space:]]*-[[:space:]]*\[blocker\]' "$1" || true; }
+
+# proof N [--needs-human]
+# Checks the run's proof, uploads it, and writes .agent/N/proof.md: the PR's "Acceptance criteria" section.
+# Checks: criteria.md has one row per acceptance criterion of the issue, every row has a verdict and evidence,
+# every evidence file exists, review.md exists, and if it had blockers a re-review (rereview.md) exists without
+# blockers. Any failed check stops it; with --needs-human it writes the proof anyway, with the failures on top.
+cmd_proof() {
+  [[ $# -ge 1 ]] || die "usage: proof <n> [--needs-human]"
+  local n=$1 force=${2:-} a=".agent/$1"
+  local crit="$a/criteria.md" ev="$a/evidence" rev="$a/review.md" rerev="$a/rereview.md"
+  local problems=() rows want got
+  [[ -f $crit ]] || die "missing $crit"
+  mkdir -p "$ev"
+  # rows: | id | criterion | verdict | evidence |  (header and separator rows skipped)
+  rows=$(awk -F'|' 'NF>=6 && $4 !~ /^[ -]*$/ {
+      id=$2; v=$(NF-2); e=$(NF-1); c=$3; for(i=4;i<=NF-3;i++) c=c"|"$i
+      gsub(/^ +| +$/,"",id); gsub(/^ +| +$/,"",v); gsub(/^ +| +$/,"",e); gsub(/^ +| +$/,"",c)
+      if (tolower(v)=="verdict") next
+      print id "\t" c "\t" v "\t" e }' "$crit")
+  [[ -n $rows ]] || die "$crit has no criteria rows. Format: | # | Criterion | Verdict | Evidence |"
+  got=$(grep -c . <<<"$rows")
+  want=$(gh api "repos/$(r)/issues/$n" --jq '.body // ""' \
+    | awk '/^## /{on=($0 ~ /^## Acceptance criteria/)} on && /^[[:space:]]*- \[[ xX]\]/{c++} END{print c+0}')
+  [[ $want -gt 0 && $got -ne $want ]] && problems+=("criteria.md has $got rows, issue #$n has $want acceptance criteria")
+  local id c v e f
+  while IFS=$'\t' read -r id c v e; do
+    case ${v^^} in *PASS*|*FAIL*|*N/A*) ;; *) problems+=("$id: verdict must be PASS, FAIL or N/A (got '$v')");; esac
+    [[ ${v^^} == *FAIL* ]] && problems+=("$id: FAIL")
+    [[ -z $e || $e == "-" ]] && problems+=("$id: no evidence")
+    local items; IFS=',' read -ra items <<<"$e"
+    for f in "${items[@]}"; do
+      f=$(echo "$f" | sed 's/^ *//; s/ *$//')
+      [[ $f =~ ^[^\ :]+\.[a-z0-9]+$ && ! -f $ev/$f ]] && problems+=("$id: evidence file $f not in $ev")
+    done
+  done <<<"$rows"
+  local nb=0 nr=0
+  if [[ -f $rev ]]; then
+    nb=$(blockers_in "$rev")
+    if [[ $nb -gt 0 ]]; then
+      if [[ -f $rerev ]]; then nr=$(blockers_in "$rerev"); [[ $nr -gt 0 ]] && problems+=("re-review still has $nr blocker(s)")
+      else problems+=("review had $nb blocker(s) but there is no re-review ($rerev)"); fi
+    fi
+  else problems+=("no review report ($rev): the reviewer must run before the PR"); fi
+  if [[ ${#problems[@]} -gt 0 && $force != --needs-human ]]; then
+    printf 'proof: %s\n' "${problems[@]}" >&2
+    die "fix these, or ship with: proof $n --needs-human (and the needs-human label)"
+  fi
+  # stage evidence + reports, upload, render
+  local st; st=$(mktemp -d); cp -r "$ev"/. "$st/"
+  for f in "$crit" "$rev" "$rerev"; do [[ -f $f ]] && cp "$f" "$st/"; done
+  local d; d=$(push_dir "$n" "$st") || { rm -rf "$st"; die "evidence upload failed"; }; rm -rf "$st"
+  {
+    echo "<!-- proof #$n $d: generated by scripts/tracker.sh proof; keep this section unchanged -->"
+    echo "## Acceptance criteria"
+    if [[ ${#problems[@]} -gt 0 ]]; then
+      echo; echo "> [!WARNING]"; echo "> **Proof incomplete (needs-human):**"
+      printf '> - %s\n' "${problems[@]}"
+    fi
+    echo
+    echo "| # | Criterion | Verdict | Evidence |"
+    echo "|---|---|---|---|"
+    while IFS=$'\t' read -r id c v e; do
+      local cell="" icon="✅"
+      [[ ${v^^} == *FAIL* ]] && icon="❌"; [[ ${v^^} == *N/A* ]] && icon="➖"
+      local items; IFS=',' read -ra items <<<"$e"
+      for f in "${items[@]}"; do
+        f=$(echo "$f" | sed 's/^ *//; s/ *$//')
+        if [[ -n $f && -f $ev/$f ]]; then cell+="$(link "$d" "$f") "; else cell+="\`$f\` "; fi
+      done
+      echo "| $id | $c | $icon $v | $cell|"
+    done <<<"$rows"
+    echo
+    local rl="no review"
+    [[ -f $rev ]] && rl="$(grep -m1 -i '^verdict:' "$rev" | sed 's/^[Vv]erdict: *//') · blockers $nb · $(link "$d" review.md)"
+    [[ -f $rerev ]] && rl+=" · re-review: $(grep -m1 -i '^verdict:' "$rerev" | sed 's/^[Vv]erdict: *//') · blockers $nr · $(link "$d" rereview.md)"
+    echo "**Review (Opus, fresh context):** $rl · criteria: $(link "$d" criteria.md)"
+    echo "<!-- /proof -->"
+  } > "$a/proof.md"
+  echo "$a/proof.md written ($got criteria, evidence in evidence/$d)"
+}
+
+# During an /implement run (.agent/current exists) a PR body must contain the run's proof section unchanged.
+require_proof() {
+  [[ -f .agent/current ]] || return 0
+  local n; n=$(cat .agent/current); local p=".agent/$n/proof.md"
+  [[ -f $p ]] || die "no $p: run scripts/tracker.sh proof $n first (it checks criteria, evidence and review)"
+  local line
+  while IFS= read -r line; do
+    [[ -z $line ]] && continue
+    grep -qxF -- "$line" "$1" || die "PR body must contain $p unchanged; missing line: ${line:0:80}"
+  done < "$p"
 }
 
 usage() {
@@ -265,6 +371,9 @@ tracker.sh — REST-only GitHub helper (works in Claude Code cloud sessions)
   pr-for-issue <n>                      open PR that closes issue n
   checks [ref]                          CI check runs for a commit (default HEAD)
   evidence <n> <dir>                    push files to the `evidence` branch, print markdown links
+  proof <n> [--needs-human]             check .agent/N (criteria, evidence, review, re-review), upload it,
+                                        write .agent/N/proof.md (the PR's criteria section; pr-create and
+                                        pr-edit refuse a body without it while .agent/current exists)
 EOF
 }
 
@@ -290,6 +399,7 @@ case $c in
   pr-for-issue) cmd_pr_for_issue "$@";;
   checks) cmd_checks "$@";;
   evidence) cmd_evidence "$@";;
+  proof) cmd_proof "$@";;
   help|-h|--help) usage;;
   *) usage; exit 1;;
 esac

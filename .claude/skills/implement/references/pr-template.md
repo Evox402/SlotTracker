@@ -12,15 +12,9 @@ or a diff sketch. 1–3 sentences around it.>
 ## Try it
 <Artifact link, if published> · <Deployed preview, if any> · <What to click by hand (1–3 steps)>
 
-## Acceptance criteria
-| # | Criterion | Verdict | Evidence |
-|---|---|---|---|
-| 1 | WHEN … THEN … | ✅ PASS | <thumbnail from `tracker.sh evidence`> (one per project viewport) |
-
-Evidence images are thumbnails (`<img width="180">`, linked to the full image), which is what
-`scripts/tracker.sh evidence` prints. Never embed full-size `![](…)` images: they blow up the table.
-At most one image per criterion and viewport in the table; put extra evidence in a
-`<details><summary>More evidence</summary> … </details>` block below it.
+<the whole of .agent/N/proof.md, unchanged: from `<!-- proof #N … -->` to `<!-- /proof -->`. It holds the
+criteria table (verdict and thumbnails per criterion) and the links to criteria.md, review.md and rereview.md.
+Never summarise it ("all 28 PASS"): the reader checks each criterion against its own evidence.>
 
 ## Checks
 `npm run check` ✅ · `npm run build` ✅ · `npm run test:e2e` ✅ (n tests) · CI: <status>

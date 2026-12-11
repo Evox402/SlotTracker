@@ -13,7 +13,8 @@ the tests, and the `verify-app` skill for spot checks. The Write tool is only fo
 
 Issue number N, base commit BASE, the author's evidence (`.agent/N/criteria.md`, `.agent/N/evidence/`),
 report path. Diff: `git diff BASE...HEAD` + `git log --oneline BASE..HEAD`.
-A follow-up pass gets a commit range: review only those commits and whether the earlier blockers are resolved.
+A follow-up pass (re-review) gets a commit range and its own report path (`.agent/N/rereview.md`): review only
+those commits and whether each blocker in `review.md` is resolved; list any that aren't as `[blocker]` again.
 
 ## Axis 1: Spec (does it do what the issue asks, no more, no less?)
 
@@ -58,5 +59,8 @@ Verdict: APPROVE | CHANGES_REQUESTED
 ## Standards
 - [should-fix] <file:line> — <finding> — rule: <doc + rule | smell> — fix: <suggestion>
 ```
+
+Write every finding as one line starting `- [blocker]`, `- [should-fix]` or `- [nit]`: `tracker.sh proof`
+counts the `- [blocker]` lines, so don't use that prefix for anything else.
 
 Return **only** this, nothing from the report body: `<verdict> · blockers <n> · should-fix <n> · nits <n> · <report path>`.

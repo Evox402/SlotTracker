@@ -37,11 +37,13 @@ can't be met, the PR is labelled `needs-human`, and the blocking gate is named.
       of scope, nothing implemented wrongly.
 - [ ] Standards axis: no `blocker` findings against `docs/coding-standards.md`.
 - [ ] Every finding is triaged: fixed, accepted risk (with reason), or a follow-up issue.
+- [ ] Any blocker was followed by one re-review of the fix commits (`.agent/N/rereview.md`) with no blockers left.
+- [ ] Both reports are uploaded with the evidence and linked from the PR (`scripts/tracker.sh proof`).
 
 ## 5. Delivery (implementer)
 
-- [ ] PR body follows `.claude/skills/implement/references/pr-template.md`: summary, evidence,
-      acceptance-criteria table, merge danger, decision log.
+- [ ] PR body follows `.claude/skills/implement/references/pr-template.md`: summary, the generated proof
+      section (one row per criterion with verdict and evidence), merge danger, decision log.
 - [ ] PR closes the issue (`Closes #N`).
 - [ ] Follow-up issues are created for deferred findings.
 

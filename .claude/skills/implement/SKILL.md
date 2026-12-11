@@ -13,7 +13,9 @@ evidence; the Stop hook and CI re-run the gates, so a claim you can't back up wo
 Arguments: `#N` | *(empty: next frontier issue)* | `#N fix` (address review comments on its open PR).
 
 All issue/PR access goes through `scripts/tracker.sh` (`docs/agents/tracker.md`).
-Run artifacts go to `.agent/<N>/` (gitignored): `evidence/`, `criteria.md`, `review.md`, `pr.md`.
+Run artifacts go to `.agent/<N>/` (gitignored): `evidence/`, `criteria.md`, `review.md`, `rereview.md`,
+`progress.md`, `proof.md`, `pr.md`. `scripts/tracker.sh proof` uploads the evidence and both reviews next to
+each other, so they outlive the session.
 
 ## 1. Select and claim
 
@@ -41,8 +43,11 @@ Run artifacts go to `.agent/<N>/` (gitignored): `evidence/`, `criteria.md`, `rev
 
 ## 3. Build: red → green, one slice at a time
 
-- **Tickets with parts** (`### Part 1: …`): build and prove them in order. Run the gates and capture the
-  evidence for a part's criteria before starting the next part, and commit at each part boundary.
+- **Tickets with parts** (`### Part 1: …`): build and prove them in order. A part is finished when its tests
+  are green, its criteria have evidence and their rows in `.agent/N/criteria.md` are filled (step 4 format),
+  and it is committed as `feat: part K <name> (#N)`. Only then start the next part. At each boundary append
+  3 lines to `.agent/N/progress.md` (done, decisions, next) and from then on work from that note and the
+  code, not from re-reading what you already built: it keeps the session small.
 - One failing test for the next behaviour → see it fail → minimum code to pass → repeat. Not all tests up front.
 - **Bug tickets:** first a test that reproduces the bug and fails, then the fix.
 - Tests check behaviour through public interfaces, with expected values from the ticket or spec, not recomputed
@@ -70,13 +75,24 @@ the window) → commit, write `.agent/N/handoff.md` (done, left, next step) and 
      content, tokens and states. Fix what differs, or note the deviation with its reason.
    - Open at least one screenshot per criterion with the Read tool and confirm it shows what the criterion claims.
    - Console errors and failed requests during the flows: must be none.
-3. Write `.agent/N/criteria.md`: one line per criterion → PASS/FAIL → evidence file; then design deviations.
+3. Write `.agent/N/criteria.md`: one table row per acceptance criterion of the issue, in the issue's order,
+   criterion text copied from the issue (escape `|` as `\|`). Then a `## Deviations` list.
+   ```
+   | # | Criterion | Verdict | Evidence |
+   |---|---|---|---|
+   | P1.1 | WHEN … THEN … | PASS | p1-ac1-mobile.png, p1-ac1-after-reload-mobile.png |
+   | P1.3 | WHEN `npm run check` runs THEN … | PASS | test: domain/week.test.ts (12 tests) |
+   ```
+   Verdict: `PASS`, `FAIL` or `N/A` (with the reason in the Evidence cell). Evidence: file names in
+   `.agent/N/evidence/`, comma-separated, or `test: <file> > <name>` / `cmd: <command>` for non-UI proof.
+   `scripts/tracker.sh proof` checks this file, so the format is not optional.
 
 A criterion you can't prove is not done: fix it, or it goes to the PR as FAIL with `needs-human`.
 
 ## 5. Review: one fresh pass
 
-Spawn the `reviewer` subagent in the foreground and wait for it:
+Spawn the `reviewer` subagent in the **foreground** (never `run_in_background`) and wait for it. Don't push,
+open the PR or change code while it runs:
 > Issue #N. Diff since BASE=<sha>. Evidence: .agent/N/criteria.md and .agent/N/evidence/. Report to .agent/N/review.md.
 
 It returns a verdict and counts in a few lines; read `.agent/N/review.md` for the findings you act on.
@@ -88,19 +104,26 @@ It returns a verdict and counts in a few lines; read `.agent/N/review.md` for th
 | `nit` | decision log only |
 | needs a product/design decision | ask the user, or `needs-human` |
 
-After fixing: re-run the gates and the evidence for the affected criteria. **No second full review.** If a
-blocker fix was substantial, spawn the reviewer once more for only the new commits
-("Review only <sha>..HEAD and whether the blockers in .agent/N/review.md are resolved"). Still blocked → ship
-with `needs-human`. Never loop further, never weaken a test or gate.
+After fixing: re-run the gates and the evidence for the affected criteria, and update `criteria.md`.
+**Any blocker → one re-review**, always (it's cheap: it only reads the fix commits). Spawn the reviewer again
+in the foreground: "Issue #N. Review only <sha>..HEAD and whether the blockers in .agent/N/review.md are
+resolved. Report to .agent/N/rereview.md." No second full review. Still blocked → ship with `needs-human`.
+Never loop further, never weaken a test or gate.
 
 ## 6. Ship
 
 1. `git push -u origin <branch>`.
-2. `scripts/tracker.sh evidence N .agent/N/evidence` prints the thumbnail markdown.
+2. `scripts/tracker.sh proof N`. It checks that `criteria.md` has a row for every acceptance criterion of
+   the issue, that each has a verdict and existing evidence, that `review.md` exists, and that a review with
+   blockers has a `rereview.md` without blockers. Then it uploads evidence, criteria and reviews and writes
+   `.agent/N/proof.md`, the PR's whole **Acceptance criteria** section. A check fails → fix it. If it can't be
+   fixed: `scripts/tracker.sh proof N --needs-human` puts the failures at the top of the section, and the PR
+   gets `needs-human`.
 3. Optional, UI tickets only: if you have an artifact-publishing tool, publish a relative-path build
    (Vite: `npx vite build --base=./ --outDir .agent/N/preview`) so the user can try it in the side panel, and
    link it. Skip silently without the tool.
-4. PR body from [references/pr-template.md](references/pr-template.md), with `Closes #N` and `CI: running`.
+4. PR body from [references/pr-template.md](references/pr-template.md), with `Closes #N`, `CI: running` and
+   `.agent/N/proof.md` pasted in unchanged (`pr-create` and `pr-edit` refuse a body without it).
    `scripts/tracker.sh pr-create --head <branch> --title "<issue title> (#N)" --body-file .agent/N/pr.md`
 5. **CI (a definition-of-done gate):** poll `scripts/tracker.sh checks <branch>` every 30 s, up to 10 min, until
    every run has completed (no data for the first minute is normal). Red → one fix round, push, poll again.
