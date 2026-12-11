@@ -1,6 +1,8 @@
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export const strings = {
+  nav: 'Main',
+  error: { title: 'Something went wrong', dismiss: 'Dismiss' },
   tabs: { week: 'Week', categories: 'Categories', settings: 'Settings' },
   setup: {
     title: 'Create your categories',
@@ -27,6 +29,8 @@ export const strings = {
     addItem: (name: string) => `Add item to ${name}`,
     renameItem: (name: string) => `Rename item ${name}`,
     removeItem: (name: string) => `Remove item ${name}`,
+    itemsFull: '5/5',
+    itemsList: 'Items',
     refused: 'Has open slots this week — delete after this week',
   },
   colours: { blue: 'Blue', green: 'Green', amber: 'Amber', red: 'Red', purple: 'Purple', teal: 'Teal' },
@@ -41,8 +45,12 @@ export const strings = {
   },
   week: {
     onTrack: 'On track',
-    behind: 'Behind',
+    tight: 'Tight week',
     every: 'Every slot done',
+    leftCount: (n: number) => `${n} left`,
+    planWeekLabel: (n: number, range: string) => `Week ${n} · ${range}`,
+    pace: 'Pace',
+    daysStrip: 'Days',
     left: (left: number, days: number) => `${plural(left, 'slot', 'slots')} left, ${plural(days, 'day', 'days')} to go`,
     done: (done: number, total: number) => `${done} of ${total} done`,
     whatNow: 'What now?',

@@ -59,7 +59,7 @@ test('plan steppers clamp at 0 and 3 and the button shows the live total', async
   await expect(page.getByRole('button', { name: 'Plan 4 slots' })).toBeVisible();
 });
 
-test('home shows pace card and tiles after planning, and "No plan" when the plan is cleared', async ({ page }) => {
+test('home shows pace card and tiles after planning', async ({ page }) => {
   await setupWeek(page);
   await expect(page.getByText('0 of 5 done')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Games.*2 left/ })).toContainText('Forza · Dark Souls · Mario');

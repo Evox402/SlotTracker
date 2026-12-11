@@ -133,6 +133,7 @@ const flows = {
     notes.newCategoryDisabledAt6 = await page.getByRole('button', { name: '+ New category' }).isDisabled();
     await shot('p2-ac2-six-categories');
     await addItems('Cat 1', ['a', 'b', 'c', 'd', 'e']);
+    await page.getByRole('region', { name: 'Cat 1' }).scrollIntoViewIfNeeded();
     notes.addItemHiddenAt5 = (await page.getByRole('textbox', { name: 'New item for Cat 1' }).count()) === 0;
     await shot('p2-ac3-five-items');
     await page.getByRole('textbox', { name: 'Rename item a' }).fill('alpha');
@@ -196,6 +197,7 @@ const flows = {
     await shot('p3-ac6-done');
     await click('button', /^Reading.*2 left/);
     await click('button', 'Cancel · give slot back');
+    await see(page.getByRole('button', { name: /^Reading.*2 left/ }));
     await shot('p3-ac7-cancelled');
     await click('button', /^Games.*1 left/);
     await click('button', 'Done', { exact: true });

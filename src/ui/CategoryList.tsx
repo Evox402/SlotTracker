@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { addCategory, addItem, deleteCategory, removeItem, renameCategory, renameItem } from '../app/commands';
+import { run } from '../app/errors';
 import { useWeek } from '../app/week-context';
 import { availableColors, canAddCategory, canAddItem } from '../domain/rules';
-import { COLOR_KEYS, MAX_ITEMS, type Category, type ColorKey } from '../domain/types';
+import { COLOR_KEYS, type Category, type ColorKey } from '../domain/types';
 import { strings } from '../strings';
 import { catColor } from './format';
 
@@ -29,8 +30,8 @@ function NewCategory({ categories, startOpen }: { categories: Category[]; startO
 
   const submit = async () => {
     if (!color) return;
-    const result = await addCategory(name, color);
-    if (result.ok) {
+    const result = await run(addCategory(name, color));
+    if (result?.ok) {
       setName('');
       setPicked(null);
       setOpen(false);
@@ -111,7 +112,7 @@ function CommitInput({ value, label, onCommit, bold }: { value: string; label: s
       onKeyDown={(e) => {
         if (e.key === 'Enter') e.currentTarget.blur();
       }}
-      className={`${inlineInput} ${bold ? 'text-[17px] font-extrabold' : ''}`}
+      className={`${inlineInput} ${bold ? 'text-[length:var(--font-size-name)] font-extrabold' : ''}`}
     />
   );
 }
@@ -123,25 +124,25 @@ function CategoryCard({ category }: { category: Category }) {
   const itemsFull = !canAddItem(category).ok;
 
   const submitItem = async () => {
-    const result = await addItem(category.id, draft);
-    if (result.ok) setDraft('');
+    const result = await run(addItem(category.id, draft));
+    if (result?.ok) setDraft('');
   };
 
   return (
     <section aria-label={category.name} className="rounded-card bg-card p-4">
       <div className="flex items-center gap-2">
         <span aria-hidden style={{ background: catColor(category.color) }} className="size-3 shrink-0 rounded-full" />
-        <CommitInput bold value={category.name} label={strings.categories.renameCategory(category.name)} onCommit={(v) => void renameCategory(category.id, v)} />
+        <CommitInput bold value={category.name} label={strings.categories.renameCategory(category.name)} onCommit={(v) => void run(renameCategory(category.id, v))} />
         <span className="text-[length:var(--font-size-small)] font-semibold text-muted">{strings.categories.count(category.items.length)}</span>
       </div>
       <ul className="m-0 list-none p-0">
         {category.items.map((item, index) => (
           <li key={`${index}-${item}`} className="flex items-center">
-            <CommitInput value={item} label={strings.categories.renameItem(item)} onCommit={(v) => void renameItem(category.id, index, v)} />
+            <CommitInput value={item} label={strings.categories.renameItem(item)} onCommit={(v) => void run(renameItem(category.id, index, v))} />
             <button
               type="button"
               aria-label={strings.categories.removeItem(item)}
-              onClick={() => void removeItem(category.id, index)}
+              onClick={() => void run(removeItem(category.id, index))}
               className="min-h-[var(--target-min)] min-w-[var(--target-min)] border-0 bg-transparent text-xl text-muted"
             >
               ×
@@ -175,7 +176,7 @@ function CategoryCard({ category }: { category: Category }) {
           </button>
         </form>
       )}
-      {itemsFull && <p className="m-0 mt-1 text-[length:var(--font-size-small)] text-muted">{MAX_ITEMS}/{MAX_ITEMS}</p>}
+      {itemsFull && <p className="m-0 mt-1 text-[length:var(--font-size-small)] text-muted">{strings.categories.itemsFull}</p>}
       <div className="mt-2 flex items-center justify-end gap-2">
         {refused && (
           <p role="alert" className="m-0 flex-1 text-[length:var(--font-size-small)] font-semibold">
@@ -204,9 +205,9 @@ function CategoryCard({ category }: { category: Category }) {
           <button
             type="button"
             onClick={async () => {
-              const result = await deleteCategory(category.id);
+              const result = await run(deleteCategory(category.id));
               setConfirming(false);
-              if (!result.ok) setRefused(true);
+              if (result && !result.ok) setRefused(true);
             }}
             className="min-h-[var(--target-min)] rounded-pill border-0 bg-ink px-4 font-bold text-bg"
           >

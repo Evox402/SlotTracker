@@ -1,4 +1,6 @@
+import type { CSSProperties } from 'react';
 import { adjustLength, cancelSlot, finishSlot } from '../app/commands';
+import { run } from '../app/errors';
 import { useWeek } from '../app/week-context';
 import { timerState } from '../domain/rules';
 import { LENGTH_STEP_MIN } from '../domain/types';
@@ -20,7 +22,7 @@ export function TimerScreen({ onClose }: { onClose: () => void }) {
   const color = catColor(category.color);
 
   const finish = async (action: (id: string) => Promise<void>) => {
-    await action(slot.id);
+    await run(action(slot.id));
     onClose();
   };
 
@@ -30,7 +32,7 @@ export function TimerScreen({ onClose }: { onClose: () => void }) {
         <button type="button" onClick={onClose} className="min-h-[var(--target-min)] border-0 bg-transparent px-0 text-muted">
           {strings.timer.back}
         </button>
-        <h1 style={{ color }} className="m-0 text-base font-extrabold">{category.name}</h1>
+        <h1 style={{ '--cat': color } as CSSProperties} className="cat-text m-0 text-base font-extrabold">{category.name}</h1>
       </header>
 
       <div className="relative mt-2 grid place-items-center" style={{ width: RING, height: RING }}>
@@ -50,7 +52,7 @@ export function TimerScreen({ onClose }: { onClose: () => void }) {
           />
         </svg>
         <div className="absolute text-center">
-          <p aria-hidden={false} className="m-0 text-[length:var(--font-size-timer)] font-extrabold leading-none tabular-nums" data-testid="countdown">
+          <p className="m-0 text-[length:var(--font-size-timer)] font-extrabold leading-none tabular-nums" data-testid="countdown">
             {overtime ? '+' : ''}{clockText(remainingSec)}
           </p>
           <p className="m-0 mt-2 text-muted">{overtime ? strings.timer.timesUp : strings.timer.left}</p>
@@ -62,7 +64,7 @@ export function TimerScreen({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           aria-label={strings.timer.lessLabel}
-          onClick={() => void adjustLength(slot.id, slot.lengthMin, -LENGTH_STEP_MIN)}
+          onClick={() => void run(adjustLength(slot.id, slot.lengthMin, -LENGTH_STEP_MIN))}
           className="size-12 rounded-full border border-line bg-card font-bold"
         >
           {strings.timer.less}
@@ -71,7 +73,7 @@ export function TimerScreen({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           aria-label={strings.timer.moreLabel}
-          onClick={() => void adjustLength(slot.id, slot.lengthMin, LENGTH_STEP_MIN)}
+          onClick={() => void run(adjustLength(slot.id, slot.lengthMin, LENGTH_STEP_MIN))}
           className="size-12 rounded-full border border-line bg-card font-bold"
         >
           {strings.timer.more}
@@ -79,9 +81,9 @@ export function TimerScreen({ onClose }: { onClose: () => void }) {
       </div>
 
       {category.items.length > 0 && (
-        <ul aria-label="Items" className="m-0 flex list-none flex-wrap justify-center gap-2 p-0">
-          {category.items.map((item) => (
-            <li key={item} className="rounded-pill bg-card px-4 py-2.5 font-bold">{item}</li>
+        <ul aria-label={strings.categories.itemsList} className="m-0 flex list-none flex-wrap justify-center gap-2 p-0">
+          {category.items.map((item, index) => (
+            <li key={index} className="rounded-pill bg-card px-4 py-2.5 font-bold">{item}</li>
           ))}
         </ul>
       )}

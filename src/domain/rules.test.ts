@@ -31,7 +31,7 @@ describe('weekView', () => {
   it('shows pace "5 slots left, 4 days to go" for a fresh plan of 2/1/2 on a Thursday', () => {
     const v = view([]);
     expect(v.hasPlan).toBe(true);
-    expect(v.pace).toEqual({ left: 5, total: 5, done: 0, daysLeft: 4, status: 'behind' });
+    expect(v.pace).toEqual({ left: 5, total: 5, done: 0, daysLeft: 4, status: 'tight' });
     expect(v.tiles.map((t) => [t.category.name, t.open])).toEqual([['Games', 2], ['Project', 1], ['Reading', 2]]);
     expect(v.locked).toBe(false);
   });
@@ -108,6 +108,10 @@ describe('canEditPlan', () => {
 describe('canDeleteCategory', () => {
   it('refuses a category with open slots in a locked week', () => {
     expect(canDeleteCategory(view([cancelled('g')]), 'g')).toEqual({ ok: false, reason: 'open-slots' });
+  });
+  it('refuses a category whose last slot is running', () => {
+    const v = view([running('p')]);
+    expect(canDeleteCategory(v, 'p')).toEqual({ ok: false, reason: 'open-slots' });
   });
   it('allows it when the week is not locked', () => {
     expect(canDeleteCategory(view([]), 'g')).toEqual({ ok: true });

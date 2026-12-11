@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { completeSetup } from '../app/commands';
+import { run } from '../app/errors';
 import { useWeek } from '../app/week-context';
 import { strings } from '../strings';
 import { CategoryList } from './CategoryList';
@@ -10,7 +11,7 @@ export function SetupScreen() {
   const [step, setStep] = useState<1 | 2>(1);
   const hasCategory = data.categories.some((c) => !c.archivedAt);
 
-  if (step === 2) return <PlanScreen stepLabel={strings.setup.stepTwo} onSaved={() => void completeSetup()} />;
+  if (step === 2) return <PlanScreen stepLabel={strings.setup.stepTwo} onSaved={() => void run(completeSetup())} />;
 
   return (
     <main className="flex flex-col gap-[var(--space-stack)]">

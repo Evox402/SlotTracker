@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { savePlan } from '../app/commands';
+import { run } from '../app/errors';
 import { useWeek } from '../app/week-context';
 import { canEditPlan, clampCount } from '../domain/rules';
 import { isoWeekNumber } from '../domain/week';
@@ -31,7 +32,7 @@ export function PlanScreen({ onBack, onSaved, stepLabel }: Props) {
         </button>
       )}
       <p className="m-0 text-[length:var(--font-size-small)] font-bold text-muted">
-        {stepLabel ?? `Week ${isoWeekNumber(view.weekStart)} · ${weekRange(view.weekStart)}`}
+        {stepLabel ?? strings.week.planWeekLabel(isoWeekNumber(view.weekStart), weekRange(view.weekStart))}
       </p>
       <h1 className="m-0 text-[length:var(--font-size-screen)] font-extrabold">{strings.plan.title}</h1>
       <ul className="m-0 list-none rounded-card bg-card px-4 py-1">
@@ -68,8 +69,8 @@ export function PlanScreen({ onBack, onSaved, stepLabel }: Props) {
         <button
           type="button"
           onClick={async () => {
-            const result = await savePlan(draft);
-            if (result.ok) onSaved();
+            const result = await run(savePlan(draft));
+            if (result?.ok) onSaved();
           }}
           className="min-h-16 rounded-pill border-0 bg-primary text-lg font-extrabold text-white"
         >

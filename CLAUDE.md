@@ -9,7 +9,7 @@ Mobile PWA that fights decision fatigue: plan a few time slots per week across a
 - `npm run test:e2e`: Playwright at 390×844 against the production build on `:4173` (builds and serves it itself).
 - `npm run preview`: serve `dist/` on `http://localhost:4173/SlotTracker/`.
 - Verification (evidence per criterion): the `verify-app` skill (`.claude/skills/verify-app/`).
-- Cloud sessions: set `CHROME_PATH=/usr/bin/google-chrome` is already exported; Playwright uses it.
+- Cloud sessions: `CHROME_PATH` is already exported; Playwright uses it.
 
 ## Architecture
 See `docs/PRD.md` (what), `docs/SPEC.md` (design at setup, frozen), `docs/adr/` (decisions since), the GitHub issues

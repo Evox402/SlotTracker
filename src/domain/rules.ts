@@ -25,7 +25,7 @@ export interface WeekView {
   running: { slot: SlotRecord; category: Category } | null;
   tiles: CategoryRow[];
   chips: CategoryRow[];
-  pace: { left: number; total: number; done: number; daysLeft: number; status: 'on-track' | 'behind' };
+  pace: { left: number; total: number; done: number; daysLeft: number; status: 'on-track' | 'tight' };
   strip: StripDay[];
   onlyOneLeft: boolean;
   complete: boolean;
@@ -77,7 +77,7 @@ export function weekView({ plan, slots, categories, now }: WeekViewInput): WeekV
     running: runningSlot && runningCategory ? { slot: runningSlot, category: runningCategory } : null,
     tiles,
     chips: rows.filter((r) => r.planned > 0 && r.done > 0),
-    pace: { left, total, done, daysLeft: daysLeft(now), status: left > daysLeft(now) ? 'behind' : 'on-track' },
+    pace: { left, total, done, daysLeft: daysLeft(now), status: left > daysLeft(now) ? 'tight' : 'on-track' },
     strip,
     onlyOneLeft: tiles.length === 1,
     complete: total > 0 && left === 0 && !runningSlot,
@@ -96,7 +96,8 @@ export function canEditPlan(view: WeekView): Ok | Refusal<'locked'> {
 
 export function canDeleteCategory(view: WeekView, categoryId: string): Ok | Refusal<'open-slots'> {
   const open = view.tiles.find((t) => t.category.id === categoryId)?.open ?? 0;
-  return view.locked && open > 0 ? { ok: false, reason: 'open-slots' } : { ok: true };
+  const isRunning = view.running?.category.id === categoryId;
+  return view.locked && (open > 0 || isRunning) ? { ok: false, reason: 'open-slots' } : { ok: true };
 }
 
 export function clampCount(count: number, max: number): number {

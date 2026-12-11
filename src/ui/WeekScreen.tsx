@@ -1,4 +1,5 @@
 import { startSlot } from '../app/commands';
+import { run } from '../app/errors';
 import { useWeek } from '../app/week-context';
 import { timerState } from '../domain/rules';
 import { dayIndex, isoWeekNumber } from '../domain/week';
@@ -30,9 +31,9 @@ export function WeekScreen({ onOpenTimer, onOpenPlan }: Props) {
       </div>
 
       {view.hasPlan ? (
-        <section className="rounded-card bg-pace p-5 text-white" aria-label="Pace">
-          <p className="m-0 text-[length:var(--font-size-small)] font-semibold text-[#C9D3E3]">
-            {view.complete ? strings.week.every : pace.status === 'behind' ? strings.week.behind : strings.week.onTrack}
+        <section className="rounded-card bg-pace p-5 text-white" aria-label={strings.week.pace}>
+          <p className="m-0 text-[length:var(--font-size-small)] font-semibold text-pace-sub">
+            {view.complete ? strings.week.every : pace.status === 'tight' ? strings.week.tight : strings.week.onTrack}
           </p>
           <h1 className="mx-0 mb-3 mt-1 text-[length:var(--font-size-hero)] font-extrabold leading-tight">
             {view.complete ? strings.week.every : strings.week.left(pace.left, pace.daysLeft)}
@@ -43,14 +44,14 @@ export function WeekScreen({ onOpenTimer, onOpenPlan }: Props) {
             aria-valuemax={pace.total}
             aria-valuenow={pace.done}
             aria-label={strings.week.done(pace.done, pace.total)}
-            className="h-2 overflow-hidden rounded-full bg-[#2C3B55]"
+            className="h-2 overflow-hidden rounded-full bg-pace-track"
           >
             <div className="h-full rounded-full bg-pace-bar" style={{ width: `${(pace.done / pace.total) * 100}%` }} />
           </div>
-          <p className="m-0 mt-2 text-[length:var(--font-size-small)] text-[#C9D3E3]">{strings.week.done(pace.done, pace.total)}</p>
+          <p className="m-0 mt-2 text-[length:var(--font-size-small)] text-pace-sub">{strings.week.done(pace.done, pace.total)}</p>
         </section>
       ) : (
-        <section className="flex flex-col gap-3 rounded-card bg-card p-5" aria-label="Pace">
+        <section className="flex flex-col gap-3 rounded-card bg-card p-5" aria-label={strings.week.pace}>
           <h1 className="m-0 text-[length:var(--font-size-hero)] font-extrabold">{strings.week.noPlan}</h1>
           <button type="button" onClick={onOpenPlan} className="min-h-16 rounded-pill border-0 bg-primary text-lg font-extrabold text-white">
             {strings.week.planThis}
@@ -58,7 +59,7 @@ export function WeekScreen({ onOpenTimer, onOpenPlan }: Props) {
         </section>
       )}
 
-      <ol aria-label="Days" className="m-0 grid list-none grid-cols-7 gap-1.5 p-0">
+      <ol aria-label={strings.week.daysStrip} className="m-0 grid list-none grid-cols-7 gap-1.5 p-0">
         {view.strip.map((day) => (
           <li
             key={day.dayIndex}
@@ -90,29 +91,30 @@ export function WeekScreen({ onOpenTimer, onOpenPlan }: Props) {
       ) : (
         view.tiles.length > 0 && (
           <>
-            <h2 className="m-0 mt-1 text-[length:var(--font-size-hero)] font-extrabold">
+            <h2 className="m-0 mt-1 text-[length:var(--font-size-heading)] font-extrabold">
               {view.onlyOneLeft ? strings.week.onlyOne : strings.week.whatNow}
             </h2>
             {view.tiles.map(({ category, open }) => (
               <button
                 key={category.id}
                 type="button"
+                aria-describedby={`items-${category.id}`}
                 onClick={() => {
-                  void startSlot(category.id).then((result) => {
-                    if (result.ok) onOpenTimer();
+                  void run(startSlot(category.id)).then((result) => {
+                    if (result?.ok) onOpenTimer();
                   });
                 }}
                 style={{ background: catColor(category.color) }}
                 className="flex min-h-24 flex-col gap-2 rounded-card border-0 p-5 text-left text-white"
               >
                 <span className="flex w-full items-baseline justify-between">
-                  <span className="text-[length:var(--font-size-tile)] font-extrabold">{category.name}</span>
-                  <span className="font-bold">{open} left</span>
+                  <span id={`name-${category.id}`} className="text-[length:var(--font-size-tile)] font-extrabold">{category.name}</span>
+                  <span id={`left-${category.id}`} className="font-bold">{strings.week.leftCount(open)}</span>
                 </span>
                 {category.items.length > 0 && (
-                  <span className="text-[length:var(--font-size-body)] opacity-95">{category.items.join(' · ')}</span>
+                  <span aria-hidden id={`items-${category.id}`} className="text-[length:var(--font-size-body)] opacity-95">{category.items.join(' · ')}</span>
                 )}
-                <span className="sr-only-live">{strings.week.startSlot}</span>
+                <span id={`start-${category.id}`} className="sr-only-live">{strings.week.startSlot}</span>
               </button>
             ))}
             <p className="m-0 text-center text-[length:var(--font-size-small)] text-muted">

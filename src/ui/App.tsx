@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { dismissError, useError } from '../app/errors';
 import { WeekProvider, useWeek } from '../app/week-context';
 import { strings } from '../strings';
 import { CategoryList } from './CategoryList';
@@ -44,8 +45,17 @@ function Shell() {
 }
 
 function Frame({ children, tabs }: { children: React.ReactNode; tabs?: React.ReactNode }) {
+  const error = useError();
   return (
     <div className="mx-auto min-h-dvh max-w-[480px] px-[var(--space-page)] pb-28 pt-6">
+      {error && (
+        <div role="alert" className="mb-3 flex items-center gap-2 rounded-card bg-card p-3">
+          <p className="m-0 flex-1 font-semibold">{strings.error.title}: {error}</p>
+          <button type="button" onClick={dismissError} className="min-h-[var(--target-min)] rounded-pill border border-line bg-transparent px-4 font-semibold">
+            {strings.error.dismiss}
+          </button>
+        </div>
+      )}
       {children}
       {tabs}
     </div>

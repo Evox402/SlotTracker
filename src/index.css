@@ -9,6 +9,8 @@
   --color-line: #dce2ea;
   --color-pace: #16233a;
   --color-pace-bar: #7fb2ff;
+  --color-pace-track: #2c3b55;
+  --color-pace-sub: #c9d3e3;
   --color-primary: #2f66d0;
 
   --cat-blue: #2f66d0;
@@ -23,6 +25,8 @@
   --font-size-screen: 28px;
   --font-size-timer: 56px;
   --font-size-tile: 22px;
+  --font-size-heading: 20px;
+  --font-size-name: 17px;
   --font-size-body: 15px;
   --font-size-small: 13px;
   --space-page: 20px;
@@ -85,4 +89,14 @@ button:disabled {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+.cat-text {
+  color: var(--cat);
+}
+
+@media (prefers-color-scheme: dark) {
+  .cat-text {
+    color: color-mix(in srgb, var(--cat) 55%, white);
+  }
 }
