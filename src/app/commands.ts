@@ -1,0 +1,103 @@
+import { now } from '../clock';
+import {
+  adjustedLength,
+  availableColors,
+  canAddCategory,
+  canAddItem,
+  canDeleteCategory,
+  canEditPlan,
+  canStart,
+  clampCount,
+  type Ok,
+  type Refusal,
+} from '../domain/rules';
+import { weekStartOf } from '../domain/week';
+import type { ColorKey } from '../domain/types';
+import { store } from './store';
+import { loadWeekData, viewOf } from './week-data';
+
+async function currentView() {
+  const t = now();
+  const data = await loadWeekData(t);
+  return { data, view: viewOf(data, t), t };
+}
+
+export async function addCategory(name: string, color: ColorKey): Promise<Ok | Refusal<'max-categories' | 'colour-taken' | 'empty-name'>> {
+  const trimmed = name.trim();
+  if (!trimmed) return { ok: false, reason: 'empty-name' };
+  const categories = await store.categories.list();
+  const allowed = canAddCategory(categories);
+  if (!allowed.ok) return allowed;
+  if (!availableColors(categories).includes(color)) return { ok: false, reason: 'colour-taken' };
+  await store.categories.add({ name: trimmed, color });
+  return { ok: true };
+}
+
+export async function renameCategory(id: string, name: string): Promise<void> {
+  const trimmed = name.trim();
+  if (trimmed) await store.categories.update(id, { name: trimmed });
+}
+
+async function itemsOf(id: string): Promise<string[]> {
+  return (await store.categories.list()).find((c) => c.id === id)?.items ?? [];
+}
+
+export async function addItem(categoryId: string, text: string): Promise<Ok | Refusal<'max-items' | 'empty-name'>> {
+  const trimmed = text.trim();
+  if (!trimmed) return { ok: false, reason: 'empty-name' };
+  const category = (await store.categories.list()).find((c) => c.id === categoryId);
+  if (!category) return { ok: false, reason: 'empty-name' };
+  const allowed = canAddItem(category);
+  if (!allowed.ok) return allowed;
+  await store.categories.update(categoryId, { items: [...category.items, trimmed] });
+  return { ok: true };
+}
+
+export async function renameItem(categoryId: string, index: number, text: string): Promise<void> {
+  const trimmed = text.trim();
+  const items = await itemsOf(categoryId);
+  if (trimmed && index < items.length) await store.categories.update(categoryId, { items: items.map((it, i) => (i === index ? trimmed : it)) });
+}
+
+export async function removeItem(categoryId: string, index: number): Promise<void> {
+  const items = await itemsOf(categoryId);
+  await store.categories.update(categoryId, { items: items.filter((_, i) => i !== index) });
+}
+
+export async function deleteCategory(categoryId: string): Promise<Ok | Refusal<'open-slots'>> {
+  const { view, t } = await currentView();
+  const allowed = canDeleteCategory(view, categoryId);
+  if (!allowed.ok) return allowed;
+  await store.categories.archive(categoryId, t.toISOString());
+  return { ok: true };
+}
+
+export async function savePlan(allocations: Record<string, number>): Promise<Ok | Refusal<'locked'>> {
+  const { data, view, t } = await currentView();
+  const allowed = canEditPlan(view);
+  if (!allowed.ok) return allowed;
+  const max = data.settings.maxPerCategory;
+  const clamped = Object.fromEntries(Object.entries(allocations).map(([id, n]) => [id, clampCount(n, max)]));
+  await store.plans.put({ weekStart: weekStartOf(t), allocations: clamped, bonus: data.plan?.bonus ?? {} });
+  return { ok: true };
+}
+
+export async function completeSetup(): Promise<void> {
+  await store.settings.put({ setupDone: true });
+}
+
+export async function startSlot(categoryId: string): Promise<Ok | Refusal<'running' | 'none-open'>> {
+  const { data, view, t } = await currentView();
+  const allowed = canStart(view, categoryId);
+  if (!allowed.ok) return allowed;
+  await store.slots.start({ categoryId, weekStart: view.weekStart, startedAt: t.toISOString(), lengthMin: data.settings.defaultLengthMin });
+  return { ok: true };
+}
+
+export async function adjustLength(slotId: string, currentMin: number, deltaMin: number): Promise<void> {
+  const next = adjustedLength(currentMin, deltaMin);
+  if (next !== currentMin) await store.slots.adjustLength(slotId, next);
+}
+
+export const finishSlot = (slotId: string) => store.slots.finish(slotId, now().toISOString());
+export const cancelSlot = (slotId: string) => store.slots.cancel(slotId, now().toISOString());

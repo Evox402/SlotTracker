@@ -3,7 +3,13 @@
 Mobile PWA that fights decision fatigue: plan a few time slots per week across a few categories, then start one with a single tap.
 
 ## Commands
-<Filled by the first ticket (#14): dev, check, build, test:e2e, preview. Verification: the `verify-app` skill.>
+- `npm run dev`: Vite dev server.
+- `npm run check`: lint + typecheck + Vitest (domain, store). Run before every commit.
+- `npm run build`: typecheck + production build into `dist/` (bundle budget 200 kB gzipped).
+- `npm run test:e2e`: Playwright at 390×844 against the production build on `:4173` (builds and serves it itself).
+- `npm run preview`: serve `dist/` on `http://localhost:4173/SlotTracker/`.
+- Verification (evidence per criterion): the `verify-app` skill (`.claude/skills/verify-app/`).
+- Cloud sessions: `CHROME_PATH` is already exported; Playwright uses it.
 
 ## Architecture
 See `docs/PRD.md` (what), `docs/SPEC.md` (design at setup, frozen), `docs/adr/` (decisions since), the GitHub issues
