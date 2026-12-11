@@ -21,13 +21,13 @@ export function useWeek(): WeekState {
   return state;
 }
 
-function useNow(everySec: number): Date {
-  const [now, setNow] = useState(clockNow);
+/** Re-renders every `everySec` seconds; callers read the clock in render so data changes see fresh time too. */
+function useTick(everySec: number): void {
+  const [, setTick] = useState(0);
   useEffect(() => {
-    const id = setInterval(() => setNow(clockNow()), everySec * 1000);
+    const id = setInterval(() => setTick((t) => t + 1), everySec * 1000);
     return () => clearInterval(id);
   }, [everySec]);
-  return now;
 }
 
 /** Rings once per slot, only when the app sees the countdown cross zero (ADR 0002). */
@@ -46,7 +46,8 @@ function useTimeUpAlert(slotId: string | undefined, overtime: boolean | undefine
 
 export function WeekProvider({ children }: { children: ReactNode }) {
   const [running, setRunning] = useState(false);
-  const now = useNow(running ? 1 : 30);
+  useTick(running ? 1 : 30);
+  const now = clockNow();
   const weekStart = weekStartOf(now);
   const data = useLiveQuery(() => loadWeekData(clockNow()), [weekStart]);
   const view = data ? viewOf(data, now) : undefined;

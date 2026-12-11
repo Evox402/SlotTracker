@@ -18,9 +18,16 @@ export function WeekScreen({ onOpenTimer, onOpenPlan }: Props) {
 
   return (
     <main className="flex flex-col gap-[var(--space-stack)]">
-      <p className="m-0 text-[length:var(--font-size-small)] font-semibold text-muted">
-        {strings.week.weekLabel(isoWeekNumber(view.weekStart), weekRange(view.weekStart), todayName)}
-      </p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="m-0 text-[length:var(--font-size-small)] font-semibold text-muted">
+          {strings.week.weekLabel(isoWeekNumber(view.weekStart), weekRange(view.weekStart), todayName)}
+        </p>
+        {view.hasPlan && (
+          <button type="button" onClick={onOpenPlan} className="min-h-[var(--target-min)] shrink-0 rounded-pill border-0 bg-card px-4 text-[length:var(--font-size-small)] font-bold">
+            {view.locked ? strings.week.viewPlan : strings.week.editPlan}
+          </button>
+        )}
+      </div>
 
       {view.hasPlan ? (
         <section className="rounded-card bg-pace p-5 text-white" aria-label="Pace">
@@ -90,7 +97,6 @@ export function WeekScreen({ onOpenTimer, onOpenPlan }: Props) {
               <button
                 key={category.id}
                 type="button"
-                aria-label={strings.week.tile(category.name, open)}
                 onClick={() => {
                   void startSlot(category.id).then((result) => {
                     if (result.ok) onOpenTimer();
@@ -106,6 +112,7 @@ export function WeekScreen({ onOpenTimer, onOpenPlan }: Props) {
                 {category.items.length > 0 && (
                   <span className="text-[length:var(--font-size-body)] opacity-95">{category.items.join(' · ')}</span>
                 )}
+                <span className="sr-only-live">{strings.week.startSlot}</span>
               </button>
             ))}
             <p className="m-0 text-center text-[length:var(--font-size-small)] text-muted">
