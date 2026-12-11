@@ -8,6 +8,7 @@ import {
   type WeekKey,
   type WeekPlan,
 } from '../domain/types';
+import { parseBackup, serialise, type Result } from './backup';
 
 export interface StartSlotInput {
   categoryId: string;
@@ -39,6 +40,10 @@ export interface Store {
     get(): Promise<Settings>;
     put(patch: Partial<Omit<Settings, 'id'>>): Promise<void>;
   };
+  /** Everything as versioned JSON text (ADR 0003). */
+  exportJson(exportedAt: string): Promise<string>;
+  /** Replaces all data with the file's, or changes nothing and says why. */
+  importJson(text: string): Promise<Result>;
 }
 
 type Db = Dexie & {
@@ -71,6 +76,31 @@ export function createStore(dbName = 'slottracker'): Store {
     });
 
   return {
+    exportJson: (exportedAt) =>
+      db.transaction('r', [db.settings, db.categories, db.plans, db.slots], async () =>
+        serialise(
+          {
+            settings: (await db.settings.get('settings')) ?? DEFAULT_SETTINGS,
+            categories: await db.categories.orderBy('order').toArray(),
+            plans: await db.plans.orderBy('weekStart').toArray(),
+            slots: (await db.slots.toArray()).sort((a, b) => a.startedAt.localeCompare(b.startedAt)),
+          },
+          exportedAt,
+        ),
+      ),
+    importJson: async (text) => {
+      const parsed = parseBackup(text);
+      if (!parsed.ok) return parsed;
+      const { settings, categories, plans, slots } = parsed.data;
+      await db.transaction('rw', [db.settings, db.categories, db.plans, db.slots], async () => {
+        await Promise.all([db.settings.clear(), db.categories.clear(), db.plans.clear(), db.slots.clear()]);
+        await db.settings.put(settings);
+        await db.categories.bulkAdd(categories);
+        await db.plans.bulkAdd(plans);
+        await db.slots.bulkAdd(slots);
+      });
+      return { ok: true };
+    },
     categories: {
       list: () => db.categories.orderBy('order').toArray(),
       add: ({ name, color }) =>

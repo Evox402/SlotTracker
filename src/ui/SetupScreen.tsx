@@ -4,6 +4,7 @@ import { run } from '../app/errors';
 import { useWeek } from '../app/week-context';
 import { strings } from '../strings';
 import { CategoryList } from './CategoryList';
+import { ImportBackup } from './ImportBackup';
 import { PlanScreen } from './PlanScreen';
 
 export function SetupScreen() {
@@ -27,6 +28,9 @@ export function SetupScreen() {
       >
         {strings.setup.next}
       </button>
+      <div className="flex flex-col items-center">
+        <ImportBackup label={strings.settings.restore} className="min-h-[var(--target-min)] border-0 bg-transparent px-4 font-semibold text-muted underline" />
+      </div>
     </main>
   );
 }

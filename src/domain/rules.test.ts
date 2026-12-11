@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adjustedLength, availableColors, canAddBonus, canAddCategory, canAddItem, canDeleteCategory, canEditPlan, canStart, clampCount, planDraft, recap, timerState, weekView } from './rules';
+import { adjustedLength, adjustedMax, availableColors, canAddBonus, canAddCategory, canAddItem, canDeleteCategory, canEditPlan, canStart, clampCount, planDraft, recap, timerState, weekView } from './rules';
 import { DEFAULT_SETTINGS, type Category, type SlotRecord, type WeekPlan } from './types';
 
 const THURSDAY = new Date(2026, 11, 10, 12, 0);
@@ -286,5 +286,14 @@ describe('bonus slots', () => {
     expect(v.complete).toBe(false);
     expect(v.tiles.map((t) => [t.category.name, t.open])).toEqual([['Games', 1]]);
     expect(v.pace).toEqual({ left: 1, total: 6, done: 5, daysLeft: 4, status: 'on-track' });
+  });
+});
+
+describe('adjustedMax', () => {
+  it('moves the per-category max by the delta within 1 and 5', () => {
+    expect(adjustedMax(3, 1)).toBe(4);
+    expect(adjustedMax(3, -1)).toBe(2);
+    expect(adjustedMax(1, -1)).toBe(1);
+    expect(adjustedMax(5, 1)).toBe(5);
   });
 });

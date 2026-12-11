@@ -1,5 +1,5 @@
 import { daysLeft, dayIndex, dayIndexInWeek, weekStartOf } from './week';
-import { COLOR_KEYS, MAX_CATEGORIES, MAX_LENGTH_MIN, MIN_LENGTH_MIN, MAX_ITEMS, type Category, type ColorKey, Settings, SlotRecord, WeekKey, WeekPlan } from './types';
+import { COLOR_KEYS, MAX_CATEGORIES, MAX_LENGTH_MIN, MAX_MAX_PER_CATEGORY, MIN_LENGTH_MIN, MIN_MAX_PER_CATEGORY, MAX_ITEMS, type Category, type ColorKey, Settings, SlotRecord, WeekKey, WeekPlan } from './types';
 
 export type Ok = { ok: true };
 export type Refusal<R extends string> = { ok: false; reason: R };
@@ -168,4 +168,8 @@ export function recap(plan: WeekPlan, slots: SlotRecord[], categories: Category[
 /** Steppers for a new plan: last week's allocations for the active categories, clamped to `max`. */
 export function planDraft(previous: WeekPlan | undefined, categories: Category[], max: number): Record<string, number> {
   return Object.fromEntries(activeOf(categories).map((c) => [c.id, clampCount(previous?.allocations[c.id] ?? 0, max)]));
+}
+
+export function adjustedMax(current: number, delta: number): number {
+  return Math.min(MAX_MAX_PER_CATEGORY, Math.max(MIN_MAX_PER_CATEGORY, current + delta));
 }
