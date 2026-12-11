@@ -28,7 +28,7 @@ so anything left implicit here will be guessed later.
 
 ## Verification (mandatory)
 - [ ] **How will we prove each story works?** Every MVP acceptance criterion must be observable in the
-      running app: something the validator can click, see, or measure.
+      running app: something an agent can click, see, or measure.
 - [ ] **Test seams**: the public boundaries where automated tests will sit (e.g. the storage module, the
       reducer, the UI flow). Fewer, higher seams are better.
 - [ ] **Project-specific definition-of-done gates** beyond the template defaults (e.g. Lighthouse PWA

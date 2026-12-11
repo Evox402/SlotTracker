@@ -174,6 +174,18 @@ cmd_pr_create() {
   gh api -X POST "repos/$(r)/pulls" -f head="$head" -f base="$base" -f title="$title" -F body=@"$body" -F draft="$draft" --jq '.html_url'
 }
 
+# edit N --body-file F  -> replace an issue's body (e.g. /feature linking its change file)
+cmd_edit() {
+  [[ $# -eq 3 && $2 == --body-file && -f $3 ]] || die "usage: edit <n> --body-file F"
+  gh api -X PATCH "repos/$(r)/issues/$1" -F body=@"$3" --jq '.html_url'
+}
+
+# pr-edit N --body-file F  -> replace a PR's body (e.g. the CI result after polling)
+cmd_pr_edit() {
+  [[ $# -eq 3 && $2 == --body-file && -f $3 ]] || die "usage: pr-edit <pr> --body-file F"
+  gh api -X PATCH "repos/$(r)/pulls/$1" -F body=@"$3" --jq '.html_url'
+}
+
 # pr-view N -> state, branch, body, review comments and conversation
 cmd_pr_view() {
   [[ $# -eq 1 ]] || die "usage: pr-view <n>"
@@ -200,11 +212,13 @@ cmd_checks() {
     '.check_runs[] | "\(.name): \(.status) \(.conclusion // "")"'
 }
 
-# evidence N DIR -> pushes DIR's files to the orphan branch `evidence` under N/ and prints markdown links.
-# Keeps screenshots out of main's history while making them viewable from the PR.
+# evidence N DIR -> pushes DIR's files to the orphan branch `evidence` under N/<commit>/ and prints markdown links.
+# Keeps screenshots out of main's history while making them viewable from the PR. The commit folder makes every
+# upload immutable, so a later run (or a re-run of the ticket) never changes the images in an older PR.
 cmd_evidence() {
   [[ $# -eq 2 && -d $2 ]] || die "usage: evidence <issue-n> <dir>"
   local n=$1 src; src=$(cd "$2" && pwd)
+  local d; d="$n/$(git rev-parse --short HEAD)"
   local wt; wt=$(mktemp -d)
   if git ls-remote --exit-code --heads origin evidence >/dev/null 2>&1; then
     git fetch -q origin evidence
@@ -213,7 +227,7 @@ cmd_evidence() {
     git worktree add -q --detach "$wt"
     (cd "$wt" && git checkout -q --orphan "evidence-tmp-$$" && git rm -rqf . && git clean -fdq)
   fi
-  mkdir -p "$wt/$n"; cp -r "$src"/. "$wt/$n/"
+  mkdir -p "$wt/$d"; cp -r "$src"/. "$wt/$d/"
   (cd "$wt" && git add -A && git commit -qm "Evidence for #$n" \
     && { git push -q origin HEAD:refs/heads/evidence 2>/tmp/evidence-push.log || { cat /tmp/evidence-push.log >&2; exit 1; }; })
   git worktree remove --force "$wt"
@@ -221,9 +235,9 @@ cmd_evidence() {
   local f
   for f in $(cd "$src" && find . -type f | sed 's#^\./##' | sort); do
     case $f in
-      *.png|*.jpg|*.jpeg|*.gif|*.webp) u="https://github.com/$(r)/blob/evidence/$n/$f?raw=true"
+      *.png|*.jpg|*.jpeg|*.gif|*.webp) u="https://github.com/$(r)/blob/evidence/$d/$f?raw=true"
         echo "<a href=\"$u\"><img src=\"$u\" width=\"180\" alt=\"$f\"></a>";;
-      *) echo "[${f}](https://github.com/$(r)/blob/evidence/$n/$f)";;
+      *) echo "[${f}](https://github.com/$(r)/blob/evidence/$d/$f)";;
     esac
   done
 }
@@ -239,12 +253,14 @@ tracker.sh — REST-only GitHub helper (works in Claude Code cloud sessions)
   create --title T --body-file F [--label L]... [--milestone N]   -> issue number
   block <child> <blocker>...            native dependency links (body "Blocked by" line is truth)
   sub-issue <parent> <child>
+  edit <n> --body-file F                replace an issue body
   label <n> add|rm <label>
   comment <n> --body-file F
   close <n>
   ensure-labels                         create the workflow labels if missing
   milestone <title>                     -> milestone number (created if missing)
   pr-create --head B --title T --body-file F [--base main] [--draft]   (updates if open PR exists)
+  pr-edit <pr> --body-file F            replace a PR body
   pr-view <n>                           PR body, reviews, inline + conversation comments
   pr-for-issue <n>                      open PR that closes issue n
   checks [ref]                          CI check runs for a commit (default HEAD)
@@ -268,6 +284,8 @@ case $c in
   ensure-labels) cmd_ensure_labels;;
   milestone) cmd_milestone "$@";;
   pr-create) cmd_pr_create "$@";;
+  pr-edit) cmd_pr_edit "$@";;
+  edit) cmd_edit "$@";;
   pr-view) cmd_pr_view "$@";;
   pr-for-issue) cmd_pr_for_issue "$@";;
   checks) cmd_checks "$@";;

@@ -44,7 +44,7 @@ interactions the stories need actually work in the prototype.
 
 **Viewports:** derive them from the PRD's supported devices and write them into DESIGN.md: `mobile`
 (390×844) for a phone app, `mobile` + `desktop` (1280×800) for a responsive web app, `desktop` for a desktop
-tool. Every screenshot, the validator and the e2e tests use exactly these. Ask only if the PRD is unclear.
+tool. Every screenshot, the evidence, the review and the e2e tests use exactly these. Ask only if the PRD is unclear.
 
 ## 2. Explore: 2–3 directions
 

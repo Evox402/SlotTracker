@@ -11,7 +11,7 @@ Run `scripts/tracker.sh help` for all commands.
 | Ticket | One issue. Body uses the ticket template in `.claude/skills/scaffold/references/ticket-template.md` |
 | Dependencies | `**Blocked by:** #3, #5` line in the body (**source of truth**) + native links via `tracker.sh block` |
 | Phase | GitHub milestone (`M1 Walking skeleton`, `M2 …`) |
-| Feature | Parent issue labelled `feature`, tickets are its sub-issues |
+| Feature | Parent issue labelled `feature` that links its change file (`docs/changes/…`); tickets are its sub-issues. A small feature's issue is the ticket itself |
 | Done | PR with `Closes #N` merged into `main` (the issue closes automatically) |
 
 ## Labels (lifecycle)

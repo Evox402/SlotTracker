@@ -1,6 +1,6 @@
 # DESIGN: <Project name>
 
-> The agreed UI and the contract the validator checks against. Features update it via `/design #N`.
+> The agreed UI and the contract that evidence and review are checked against. Features update it via `/design #N`.
 
 ## Direction
 <2–3 sentences: the look and feel and why it fits the users. Rejected directions, one line each with why.>
@@ -10,7 +10,7 @@
 - **Live design:** <canvas or artifact link> — open it with the `artifact-emulator` skill to click through
   a flow, if this session has it. The screenshots below are the reference either way.
 - **Viewports:** <mobile 390×844 | mobile 390×844 + desktop 1280×800 | desktop 1280×800>. Screenshots,
-  e2e tests and the validator use exactly these.
+  e2e tests, evidence and review use exactly these.
 
 ## Tokens
 Exact values from the source. Ticket #1 ports these into the app theme under these names.

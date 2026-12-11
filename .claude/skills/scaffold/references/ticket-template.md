@@ -19,7 +19,7 @@ Use the glossary terms from `CLAUDE.md`. No file paths, because they go stale.
 - [ ] WHEN <edge case / error> THEN <observable result>
 
 ## How to verify
-<What the validator does in the running app to prove each criterion: flow, viewport(s), data setup,
+<What to do in the running app to prove each criterion (this becomes the evidence): flow, data setup,
 what the screenshot or output must show. Plus which seam gets the automated tests.>
 
 ## Notes
@@ -58,7 +58,6 @@ DESIGN.md, so every later screen starts from the agreed look.
 - [ ] CLAUDE.md `## Commands` lists dev, check, build, test:e2e and the verify-app skill.
 
 ## How to verify
-Validator runs all gates fresh, follows verify-app end to end, and attaches screenshots at every project viewport
-and the CI run. The coder follows `.claude/skills/implement/references/verify-app-template.md` to
-create the skill.
+Create the skill per `.claude/skills/implement/references/verify-app-template.md`, follow it end to end once,
+and attach its screenshots at every project viewport plus the CI run as evidence.
 ```

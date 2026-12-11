@@ -1,6 +1,6 @@
 # Coding Standards
 
-Read by the **reviewer** (and by the coder when unsure). Kept out of `CLAUDE.md` on purpose, so that
+Read by the **reviewer** (and by the implementer when unsure). Kept out of `CLAUDE.md` on purpose, so that
 it doesn't crowd the implementer's context. `/scaffold` adapts this file to the chosen stack.
 
 Rule of thumb: when a rule here is broken twice, turn it into a lint rule, type or test, then delete it from this file.

@@ -29,7 +29,7 @@
 
 ## Verification Strategy
 - Automated gates: `npm run check`, `npm run build`, `npm run test:e2e`, CI.
-- Behavioural proof: <how the validator drives the app per acceptance criterion via verify-app: viewports, offline, install>.
+- Behavioural proof: <how the implementer drives the app per acceptance criterion via verify-app: viewports, offline, install>.
 - Project-specific done gates: <copied into docs/agents/definition-of-done.md>.
 
 ## Deployment

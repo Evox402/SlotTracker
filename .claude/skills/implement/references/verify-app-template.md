@@ -1,7 +1,7 @@
 # Creating the `verify-app` skill (ticket #1)
 
 Every later ticket is proven by driving the real app through this skill, so it must work cold, for
-an agent that has never seen the app. Ticket #1's coder creates it; the validator proves it.
+an agent that has never seen the app. Ticket #1 creates it and proves it by running it once; every later ticket uses it for its evidence.
 
 Create `.claude/skills/verify-app/SKILL.md` + `features/` + `scripts/`, grounded in the real repo (no placeholders).
 
@@ -51,5 +51,5 @@ gate). The map plus the tests are the **living spec**.
 
 ## Proving it (mandatory before reporting done)
 
-Run the skill's own instructions end to end once: launch → doctor → drive the mapped feature on both
-viewports → evidence → cleanup. Then confirm the evidence still exists. A skill that was never executed is a draft.
+Run the skill's own instructions end to end once: launch → doctor → drive the mapped feature at every
+viewport in DESIGN.md → evidence → cleanup. Then confirm the evidence still exists. A skill that was never executed is a draft.

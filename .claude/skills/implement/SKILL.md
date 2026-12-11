@@ -1,98 +1,119 @@
 ---
 name: implement
-description: Orchestrate one GitHub issue end to end. Picks the issue (given "#N", or the next one in the frontier), runs coder → reviewer + validator subagents with a capped fix loop, enforces the definition of done, and opens a PR with evidence that closes the issue. Also handles "#N fix" to address review comments on an existing PR. Use when the user says "implement", "next ticket", "work on #N", "fix the PR comments".
+description: Implement one ticket end to end in this session. Picks the issue (given "#N", or the next one in the frontier), builds it test-first, proves every acceptance criterion with evidence, gets one fresh-context review from the reviewer subagent, and opens a PR that closes the issue. Also handles "#N fix" to address review comments on an existing PR. Use when the user says "implement", "next ticket", "work on #N", "fix the PR comments".
 disable-model-invocation: true
 ---
 
-# Implement (orchestrator)
+# Implement
 
-You are the **orchestrator**. You write no code and fix nothing yourself. You pick the work, brief the
-subagents with **pointers** (issue number, file paths, commit refs), read their short summaries, decide,
-and ship. Keep your own context small: details live in report files, not in your conversation.
+You build the ticket yourself, in this session: no coder or validator subagents. The only subagent is the
+`reviewer`, which judges the finished work once with fresh eyes. You prove your own work with gates and
+evidence; the Stop hook and CI re-run the gates, so a claim you can't back up won't get through.
 
 Arguments: `#N` | *(empty: next frontier issue)* | `#N fix` (address review comments on its open PR).
 
-All GitHub access goes through `scripts/tracker.sh` (`docs/agents/tracker.md`).
-Run artifacts go to `.agent/<N>/` (gitignored): `coder-<k>.md`, `review-<k>.md`, `validate-<k>.md`, `evidence/`.
+All issue/PR access goes through `scripts/tracker.sh` (`docs/agents/tracker.md`).
+Run artifacts go to `.agent/<N>/` (gitignored): `evidence/`, `criteria.md`, `review.md`, `pr.md`.
 
 ## 1. Select and claim
 
 - `#N` given: `scripts/tracker.sh view N`. Check each **Blocked by** issue is closed; if not, stop and say which one.
-  If it's labelled `design`, stop: design issues are done with `/design #N`, not here.
-- No argument: `scripts/tracker.sh frontier` and take the first. Empty frontier: report the open issues and what blocks them, then stop.
-- State the issue title to the user, then `scripts/tracker.sh label N add in-progress`.
+  If it's labelled `design`, stop: design issues are done with `/design #N`.
+- No argument: `scripts/tracker.sh frontier` and take the first. Empty frontier: report the open issues and what
+  blocks them, then stop.
+- State the issue title, then `scripts/tracker.sh label N add in-progress`.
 - Branch: use the session's branch if it's a `claude/…` branch, otherwise create `issue-N-<slug>` from `origin/main`.
-  In **fix mode**: `scripts/tracker.sh pr-for-issue N`, then fetch and check out that PR's head branch.
-- Make sure dependencies are installed (`npm ci` if `package.json` exists and `node_modules` doesn't).
-- Determine `BASE=$(git merge-base HEAD origin/main)`; reviewers diff against it.
+  **Fix mode:** `scripts/tracker.sh pr-for-issue N`, check out that PR's head branch, and read the comments with
+  `scripts/tracker.sh pr-view <pr>`: they are the work list. Then continue at step 2 with only those.
+- `mkdir -p .agent/N/evidence && echo N > .agent/current` (the Stop hook runs the gates while this file exists).
+- `BASE=$(git merge-base HEAD origin/main)`.
 
-## 2. Build: coder subagent
+## 2. Read (only what the ticket needs)
 
-Spawn the `coder` agent with a brief like:
-> Issue #N (read it with `scripts/tracker.sh view N`). Round 1. Spec: docs/SPEC.md. Write your report to
-> .agent/N/coder-1.md and return a ≤10-line summary.
+1. The issue, `CLAUDE.md`, the `docs/SPEC.md` sections it links to, and relevant ADRs in `docs/adr/`.
+   Explore only the code the ticket touches.
+2. **UI tickets:** the DESIGN.md screens named in the **Design** line, their screenshots in
+   `docs/design/screens/` (the visual target), and for exact structure and values the screen's source in
+   `docs/design/source/`. Match layout, tokens, states and interactions; use theme tokens, never hard-coded
+   values. Rebuild it in the app's stack; don't paste the source's markup or JS.
+3. The **test seams** for this ticket from `docs/SPEC.md`. Tests go only at agreed seams. A new seam: choose
+   the highest possible one and note it for the PR.
 
-Fix mode: the brief points to the PR comments (`scripts/tracker.sh pr-view <pr>`) as the findings to address.
+## 3. Build: red → green, one slice at a time
 
-## 3. Check: reviewer and validator, in parallel
+- One failing test for the next behaviour → see it fail → minimum code to pass → repeat. Not all tests up front.
+- **Bug tickets:** first a test that reproduces the bug and fails, then the fix.
+- Tests check behaviour through public interfaces, with expected values from the ticket or spec, not recomputed
+  the way the code does. Mock only at system boundaries.
+- Run typecheck and the relevant test file often. UI behaviour also gets a Playwright e2e test for the main flow.
+- User-facing behaviour changed → update or add its file in `.claude/skills/verify-app/features/`.
+- **Ticket #1 only:** port DESIGN.md's Tokens table into the app theme (same names and values), and create the
+  `verify-app` skill per [references/verify-app-template.md](references/verify-app-template.md).
+- Commit as you go: `feat: … (#N)`.
 
-Spawn both **at the same time**, each with a fresh context:
-- `reviewer`: "Issue #N, diff since BASE=<sha>. Report to .agent/N/review-<k>.md."
-- `validator`: "Issue #N, round <k>. Report to .agent/N/validate-<k>.md, evidence to .agent/N/evidence/."
+**Never:** skip, delete, weaken or `.only`/`.skip` a test; turn off a lint rule; use `any` or `@ts-ignore` to
+silence types; widen scope (unrelated problems become follow-up issues). Context getting tight (well past half
+the window) → commit, write `.agent/N/handoff.md` (done, left, next step) and ship what you have with
+`needs-human` (step 6).
 
-Each returns a verdict and a summary of ≤10 lines. Don't read the full reports unless a summary is unclear.
+## 4. Prove it
 
-## 4. Triage and loop (max 2 fix rounds)
+1. Gates: `npm run check`, `npm run build`, `npm run test:e2e`. All green before you continue.
+2. Evidence, via the `verify-app` skill (launch → doctor → drive → cleanup):
+   - **every** acceptance criterion, driven the way a user would, at every viewport in `docs/DESIGN.md` →
+     Source & viewports. Name files after the criterion: `ac1-mobile.png`. Non-UI criteria: command output or
+     test name instead of a screenshot.
+   - **Design conformance** (tickets with a Design line): each named screen and state next to
+     `docs/design/screens/<screen>[-<state>]-<viewport>.png`. Open both images and compare layout, element order,
+     content, tokens and states. Fix what differs, or note the deviation with its reason.
+   - Open at least one screenshot per criterion with the Read tool and confirm it shows what the criterion claims.
+   - Console errors and failed requests during the flows: must be none.
+3. Write `.agent/N/criteria.md`: one line per criterion → PASS/FAIL → evidence file; then design deviations.
 
-Collect every finding and sort it into one bucket:
+A criterion you can't prove is not done: fix it, or it goes to the PR as FAIL with `needs-human`.
+
+## 5. Review: one fresh pass
+
+Spawn the `reviewer` subagent in the foreground and wait for it:
+> Issue #N. Diff since BASE=<sha>. Evidence: .agent/N/criteria.md and .agent/N/evidence/. Report to .agent/N/review.md.
+
+It returns a verdict and counts in a few lines; read `.agent/N/review.md` for the findings you act on.
 
 | Finding | Decision |
 |---|---|
-| Validator FAIL (acceptance criterion or definition-of-done gate) | **fix now**: always |
-| Reviewer `blocker` | **fix now** |
-| Reviewer `should-fix` | fix now if it's in scope and cheap, otherwise a **follow-up issue** |
-| Reviewer `nit` | **decision log** only |
-| Anything needing a product/design decision | ask the user, or **needs-human** |
+| `blocker` | **fix now** |
+| `should-fix` | fix now if in scope and cheap, otherwise a **follow-up issue** |
+| `nit` | decision log only |
+| needs a product/design decision | ask the user, or `needs-human` |
 
-If there's anything to fix now, send the coder **one** combined fix brief that points to the findings
-in the report files. Prefer **resuming the same coder** (SendMessage to its agent ID) while its token
-usage is below ~120k, because it keeps its context and the cache. If it's above that, or resuming isn't
-available, spawn a fresh `coder` with the pointers: issue, findings files, `git log BASE..HEAD`.
-Then re-run step 3 (round k+1). The reviewer only needs the new commits.
+After fixing: re-run the gates and the evidence for the affected criteria. **No second full review.** If a
+blocker fix was substantial, spawn the reviewer once more for only the new commits
+("Review only <sha>..HEAD and whether the blockers in .agent/N/review.md are resolved"). Still blocked → ship
+with `needs-human`. Never loop further, never weaken a test or gate.
 
-**Stop conditions:**
-- Validator PASS and no open blockers → go to step 5.
-- Still failing after 2 fix rounds → open the PR as a **draft**, add the label `needs-human`,
-  remove `in-progress`, and explain what's still failing and why. Never loop further, and never
-  weaken a test or gate to get through.
-
-## 5. Ship
-
-The validator verdict must be **PASS** before a non-draft PR. This is non-negotiable (`docs/agents/definition-of-done.md`).
+## 6. Ship
 
 1. `git push -u origin <branch>`.
-2. Evidence: `scripts/tracker.sh evidence N .agent/N/evidence` prints markdown image links.
-3. If you have an artifact-publishing tool, publish the built app so the user can try it in the side panel,
-   and add the link to the PR. Build a separate copy with relative paths for this (Vite:
-   `npx vite build --base=./ --outDir .agent/N/preview`), because a sub-path `base` such as `/<repo>/` for
-   GitHub Pages doesn't resolve in the side panel. Skip silently if you don't have the tool.
-4. PR body from [references/pr-template.md](references/pr-template.md), containing `Closes #N`.
+2. `scripts/tracker.sh evidence N .agent/N/evidence` prints the thumbnail markdown.
+3. Optional, UI tickets only: if you have an artifact-publishing tool, publish a relative-path build
+   (Vite: `npx vite build --base=./ --outDir .agent/N/preview`) so the user can try it in the side panel, and
+   link it. Skip silently without the tool.
+4. PR body from [references/pr-template.md](references/pr-template.md), with `Closes #N` and `CI: running`.
    `scripts/tracker.sh pr-create --head <branch> --title "<issue title> (#N)" --body-file .agent/N/pr.md`
-5. Create follow-up issues (label `ready-for-agent` only if they're fully specified; otherwise no label).
-6. Labels: `rm in-progress`, `add in-review`. Don't close the issue: merging the PR closes it.
-7. **CI (mandatory, a definition-of-done gate):** CI starts only once the PR exists, and checks can show no data
-   for a minute or two. Poll `scripts/tracker.sh checks <branch>` every 30 s for up to 10 min until every run has
-   completed. Red → give the coder one fix round, push, and poll again. Still red, or no result after 10 min →
-   mark the PR as draft, add `needs-human`, and say so in the report. Report CI as ✅ only when it's green.
+5. **CI (a definition-of-done gate):** poll `scripts/tracker.sh checks <branch>` every 30 s, up to 10 min, until
+   every run has completed (no data for the first minute is normal). Red → one fix round, push, poll again.
+   Then put the real result in the body (`CI: ✅ green` or `CI: ❌ <job>`) and
+   `scripts/tracker.sh pr-edit <pr> --body-file .agent/N/pr.md`. Still red or no result → `needs-human`.
+6. Follow-up issues (`ready-for-agent` only if fully specified). Labels: `rm in-progress`, then `add in-review`,
+   or `add needs-human` if anything failed. Don't close the issue: merging the PR closes it.
+7. `rm .agent/current`.
 
-## 6. Report to the user (≤12 lines)
+## 7. Report to the user (≤12 lines)
 
-PR link, artifact link, the acceptance-criteria table with verdicts, decisions they should look at
-(accepted risks, deviations from the ticket), follow-up issues, and what to test by hand. End with:
-"Merge when happy. Then `/implement` in a new session picks the next ticket."
+PR link, artifact link, the criteria with verdicts, decisions to look at (accepted risks, deviations), follow-up
+issues, what to try by hand. End with: "Merge when happy. Then `/implement` in a new session picks the next ticket."
 
 ## Rules
 
-- One issue per run. Unrelated problems you notice become follow-up issues, not extra scope.
-- Subagents never talk to the user; you do. A subagent question that only the user can answer → ask, then resume.
-- Don't paste report contents into briefs; pass the paths.
+- One issue per run.
+- The reviewer never talks to the user; you do.

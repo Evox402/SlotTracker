@@ -40,7 +40,7 @@
 
 ## Verification
 - **Test seams:** <public boundaries where automated tests sit>
-- **Behavioural proof:** <how the validator drives the app: user flows, viewports, offline check, …>
+- **Behavioural proof:** <how the app is driven to prove each story: user flows, viewports, offline check, …>
 - **Extra definition-of-done gates:** <project-specific gates beyond the template defaults>
 
 ## Risks

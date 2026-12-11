@@ -6,8 +6,8 @@ Mobile PWA that fights decision fatigue: plan a few time slots per week across a
 <Filled by ticket #1: dev, check, build, test:e2e, preview. Verification: the `verify-app` skill.>
 
 ## Architecture
-See `docs/PRD.md` (what), `docs/SPEC.md` (design at setup, frozen), `docs/adr/` (decisions since), `docs/PLAN.md`
-(tickets) and `docs/design/` (look: direction E, screenshots + tokens). Key modules:
+See `docs/PRD.md` (what), `docs/SPEC.md` (design at setup, frozen), `docs/adr/` (decisions since), the GitHub issues
+(tickets; dependency graph in the setup PR #6) and `docs/design/` (look: direction E, screenshots + tokens). Key modules:
 - `domain/week`, `domain/rules`: pure logic (weeks, plans, lock, expiry, pace, timer). Most tests live here.
 - `store`: Dexie repository + JSON export/import. Week state is derived, never stored (ADR 0001).
 - `app`: hooks (view models) and commands. `clock` and `alert` are the side-effect edges. `ui`: screens.
@@ -30,11 +30,14 @@ Local-only data, no backend (ADR 0003). Timer computed from timestamps (ADR 0002
 - Tickets are GitHub issues. **Use `scripts/tracker.sh` for all issue/PR work** (`gh issue`/`gh pr` fail in
   cloud sessions because GraphQL is blocked). Conventions: `docs/agents/tracker.md`.
 - New project: `/brainstorm` → `/design` → `/scaffold`, each in a fresh session, each ending with a PR to merge.
-  Then `/feature` (new feature, `/design #N` if it changes screens) · `/implement [#N]` (one ticket → PR).
+  Then `/feature #N` (feature issue → change file + tickets; `/design #M` if it changes screens) ·
+  `/implement [#N]` (one ticket per session: build, prove, one review → PR).
 - UI work follows `docs/DESIGN.md` (screens, states, viewports) and the screenshots and source in `docs/design/`;
   tokens come from the theme.
 - Done means passing `docs/agents/definition-of-done.md`: test-first, every acceptance criterion proven in the
-  running app with evidence, review triaged. No gate is optional.
+  running app with evidence, one fresh review triaged. No gate is optional.
+- Living docs: `docs/PRD.md`, `docs/SPEC.md`, `docs/DESIGN.md`, `docs/adr/`. Feature specs: `docs/changes/`
+  (frozen when done). Issues hold work orders only, never the spec.
 - Repo creation, default branch, Pages and secrets are human steps; agents can't change repo settings.
 
 ## Gotchas

@@ -10,7 +10,7 @@ https://evox402.github.io/SlotTracker/ (once ticket #1 is merged and Pages is en
 ## Docs
 - [Product requirements](docs/PRD.md): what and why, user stories with acceptance criteria
 - [Spec](docs/SPEC.md): modules, data model, test seams, deployment; decisions in [docs/adr/](docs/adr/)
-- [Plan](docs/PLAN.md): milestones and ticket graph (status lives in the GitHub issues)
+- Tickets: the GitHub issues (milestones M1–M3; dependency graph in the setup PR #6)
 - [Design](docs/DESIGN.md): chosen direction E, tokens, screens and states
 
 ## How to work on this

@@ -1,6 +1,6 @@
 ---
 name: scaffold
-description: Turn docs/PRD.md and docs/DESIGN.md (both merged on main) into the project's SPEC, ADRs, PLAN, CLAUDE.md and a set of GitHub issues (vertical slices with acceptance criteria, verification steps, screen references and blocked-by edges), then open the "Project setup" PR. Use in a fresh session after the PRD and Design PRs are merged, or when the user says "scaffold", "set up the project", "create the tickets".
+description: Turn docs/PRD.md and docs/DESIGN.md (both merged on main) into the project's SPEC, ADRs, CLAUDE.md and a set of GitHub issues (vertical slices with acceptance criteria, verification steps, screen references and blocked-by edges), then open the "Project setup" PR. Use in a fresh session after the PRD and Design PRs are merged, or when the user says "scaffold", "set up the project", "create the tickets".
 disable-model-invocation: true
 ---
 
@@ -49,12 +49,14 @@ Draft tickets per [references/ticket-template.md](references/ticket-template.md)
 - **#1 is always the walking skeleton** (fixed template in that file). It creates the app shell, the
   quality tooling, CI, deployment and the `verify-app` skill. Nothing else can start before it's merged.
 - All other tickets are **vertical slices**: a thin path through every layer that the user can see.
-  Each one fits in one fresh context window. Prefactoring comes first.
+  Each one fits in one fresh session with room left for proving and review. Every ticket pays a fixed cost
+  (a cold start, evidence, one review, CI), so prefer fewer, meatier slices over many tiny ones: a ticket is
+  a coherent user-visible step, typically one screen or flow with its states. Prefactoring comes first.
 - Every ticket has: what to build (user's view), acceptance criteria (`WHEN … THEN …`, observable),
-  **how to verify** (what the validator drives and checks), a **Blocked by** line, and a **Design** line
+  **how to verify** (what to drive in the app to prove each criterion), a **Blocked by** line, and a **Design** line
   naming the DESIGN.md screens and states it builds. Slice along the screens and flows in DESIGN.md.
-- Acceptance criteria describe behaviour. Looks come from DESIGN.md, which the validator checks
-  separately, so don't restate colours or layout in criteria.
+- Acceptance criteria describe behaviour. Looks come from DESIGN.md, which is checked
+  separately against its screenshots, so don't restate colours or layout in criteria.
 - Block a ticket only on tickets that truly gate it, so independent slices can run in parallel sessions.
 - Group into milestones: `M1 Walking skeleton`, then one milestone per coherent user-visible step.
 
@@ -64,15 +66,13 @@ any ticket be merged or split? Iterate until the user approves.
 
 ## 4. Project docs
 
-- `docs/PLAN.md` from [references/plan-template.md](references/plan-template.md): milestones, graph,
-  rationale. **No status**: status lives only in the issues.
 - `CLAUDE.md`: fill in the project name, one-line purpose, glossary (domain terms from the PRD) and
   architecture pointers. Leave `## Commands` for ticket #1. Keep it under ~60 lines: only what an agent
   can't see from the code.
 - `docs/coding-standards.md`: fill **Stack-specific** for the chosen stack.
 - `docs/agents/definition-of-done.md`: append the PRD's extra gates under **Project-specific gates**.
 - `docs/PRD.md`: if the user answered Open questions, move them into the decision log.
-- `README.md`: replace the template's how-to with a short project README (what it is, link to the PRD/SPEC/PLAN,
+- `README.md`: replace the template's how-to with a short project README (what it is, link to the PRD/SPEC/DESIGN,
   "How to work on this" pointing to the commands in `CLAUDE.md`, and a line saying it was created from the
   cloud-dev-template).
 
@@ -84,13 +84,13 @@ any ticket be merged or split? Iterate until the user approves.
    write each body to a temp file, then
    `scripts/tracker.sh create --title "…" --body-file /tmp/t.md --label ready-for-agent --milestone <n>`.
    Then `scripts/tracker.sh block <n> <blockers…>` for native links.
-4. Update `docs/PLAN.md` with the real issue numbers.
 
 ## 6. Ship the setup PR
 
-Commit everything (`docs: spec, plan and tickets`), push the session branch, then:
+Commit everything (`docs: spec and tickets`), push the session branch, then:
 `scripts/tracker.sh pr-create --head <branch> --title "Project setup: <name>" --body-file <file>`
-(body: links to PRD/SPEC/PLAN, the Mermaid graph, the list of created issues).
+(body: links to PRD/SPEC/DESIGN, the Mermaid dependency graph with the real issue numbers, the list of
+created issues). The tickets are the plan: there's no separate plan file, so nothing goes stale.
 
 Tell the user:
 1. Review and merge the PR. Issue #1 assumes the docs are on `main`.

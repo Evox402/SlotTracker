@@ -50,7 +50,7 @@ confirm or correct. Don't write anything before they confirm.
 
 Write `docs/PRD.md` from [references/prd-template.md](references/prd-template.md). Be concrete, with no
 placeholders. Each MVP story gets acceptance criteria as `WHEN … THEN …`. They become the ticket
-criteria the validator proves later, so each one must be observable in the running app.
+criteria that are proven with evidence later, so each one must be observable in the running app.
 
 Fill the **Decision log** from the conversation: every decision that took discussion, with the reason
 and the options rejected. This is what a fresh session would otherwise ask again.
