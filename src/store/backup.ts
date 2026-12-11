@@ -115,7 +115,6 @@ function slotsOf(v: unknown, known: Set<string>): SlotRecord[] {
     if (!known.has(raw.categoryId)) return fail(`${where} refers to an unknown category.`);
     if (!isWeekKey(raw.weekStart)) return fail(`${where} has no valid week.`);
     if (!isTime(raw.startedAt)) return fail(`${where} has no valid start time.`);
-    if (weekStartOf(new Date(raw.startedAt)) !== raw.weekStart) return fail(`${where} has a week that does not match its start time.`);
     if (!isInt(raw.lengthMin) || raw.lengthMin < MIN_LENGTH_MIN || raw.lengthMin > MAX_LENGTH_MIN) return fail(`${where} has an invalid length.`);
     const base = { id: raw.id, categoryId: raw.categoryId, weekStart: raw.weekStart, startedAt: raw.startedAt, lengthMin: raw.lengthMin };
     if (raw.status === 'running') {

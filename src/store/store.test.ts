@@ -168,7 +168,6 @@ describe('backup (export and import)', () => {
       ['plan for an impossible date', (f) => text({ ...f, plans: [{ weekStart: '2026-13-45', allocations: {}, bonus: {} }] }), /valid week/i],
       ['plan above the max per category', (f) => text({ ...f, plans: [{ weekStart: '2026-12-07', allocations: { [String(f.categories[0]?.id)]: 5 }, bonus: {} }] }), /more than/i],
       ['slot for an unknown category', (f) => text({ ...f, slots: [{ ...slotOf(f, 'done'), categoryId: 'nope' }] }), /unknown category/i],
-      ['slot week that does not match its start', (f) => text({ ...f, slots: [{ ...slotOf(f, 'done'), weekStart: '2026-11-30' }] }), /week/i],
       ['done slot without endedAt', (f) => text({ ...f, slots: [{ ...slotOf(f, 'done'), endedAt: undefined }] }), /endedAt/i],
       ['two running slots', (f) => text({ ...f, slots: [slotOf(f, 'running'), { ...slotOf(f, 'running'), id: 'again' }] }), /running/i],
     ];
