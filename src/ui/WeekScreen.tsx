@@ -21,7 +21,7 @@ export function WeekScreen({ onOpenTimer, onOpenPlan, onOpenNextPlan }: Props) {
 
   return (
     <main className="flex flex-col gap-[var(--space-stack)]">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="m-0 text-[length:var(--font-size-small)] font-semibold text-muted">
           {strings.week.weekLabel(isoWeekNumber(view.weekStart), weekRange(view.weekStart), todayName)}
         </p>
@@ -157,6 +157,7 @@ function BonusCard() {
   return (
     <section aria-label={strings.week.complete} className="flex flex-col gap-3 rounded-card bg-card p-5">
       <h2 className="m-0 text-[length:var(--font-size-heading)] font-extrabold">{strings.week.complete}</h2>
+      <p className="m-0 text-muted">{strings.week.completeHint}</p>
       {picking ? (
         <div role="group" aria-label={strings.week.bonusPick} className="flex flex-col gap-2">
           <p className="m-0 text-muted">{strings.week.bonusPick}</p>

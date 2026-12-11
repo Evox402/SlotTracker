@@ -1,3 +1,4 @@
+import { weekStartOf } from '../domain/week';
 import {
   COLOR_KEYS,
   LENGTH_STEP_MIN,
@@ -31,6 +32,12 @@ const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInt
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 const isTime = (v: unknown): v is string => isStr(v) && !Number.isNaN(Date.parse(v));
 const WEEK_KEY = /^\d{4}-\d{2}-\d{2}$/;
+/** A real Monday, written as YYYY-MM-DD. */
+const isWeekKey = (v: unknown): v is string => {
+  if (typeof v !== 'string' || !WEEK_KEY.test(v)) return false;
+  const [y = 0, m = 0, d = 0] = v.split('-').map(Number);
+  return weekStartOf(new Date(y, m - 1, d)) === v;
+};
 
 class Invalid extends Error {}
 const fail = (message: string): never => {
@@ -71,25 +78,26 @@ function categoriesOf(v: unknown): Category[] {
   });
 }
 
-function countsOf(v: unknown, where: string, known: Set<string>): Record<string, number> {
+function countsOf(v: unknown, where: string, known: Set<string>, max = Infinity): Record<string, number> {
   if (!isObj(v)) return fail(`${where} is missing.`);
   for (const [id, n] of Object.entries(v)) {
     if (!known.has(id)) return fail(`${where} refers to an unknown category (${id}).`);
     if (!isInt(n) || n < 0) return fail(`${where} has an invalid count for ${id}.`);
+    if (n > max) return fail(`${where} has more than ${max} slots for ${id}.`);
   }
   return v as Record<string, number>;
 }
 
-function plansOf(v: unknown, known: Set<string>): WeekPlan[] {
+function plansOf(v: unknown, known: Set<string>, max: number): WeekPlan[] {
   if (!Array.isArray(v)) return fail('The file has no list of plans.');
   const weeks = new Set<string>();
   return v.map((raw: unknown) => {
-    if (!isObj(raw) || typeof raw.weekStart !== 'string' || !WEEK_KEY.test(raw.weekStart)) return fail('A plan has no valid week.');
+    if (!isObj(raw) || !isWeekKey(raw.weekStart)) return fail('A plan has no valid week.');
     if (weeks.has(raw.weekStart)) return fail(`The plan for ${raw.weekStart} appears twice.`);
     weeks.add(raw.weekStart);
     return {
       weekStart: raw.weekStart,
-      allocations: countsOf(raw.allocations, `The plan for ${raw.weekStart}`, known),
+      allocations: countsOf(raw.allocations, `The plan for ${raw.weekStart}`, known, max),
       bonus: countsOf(raw.bonus, `The bonus slots of ${raw.weekStart}`, known),
     };
   });
@@ -105,8 +113,9 @@ function slotsOf(v: unknown, known: Set<string>): SlotRecord[] {
     if (ids.has(raw.id)) return fail(`${where} repeats the id ${raw.id}.`);
     ids.add(raw.id);
     if (!known.has(raw.categoryId)) return fail(`${where} refers to an unknown category.`);
-    if (typeof raw.weekStart !== 'string' || !WEEK_KEY.test(raw.weekStart)) return fail(`${where} has no valid week.`);
+    if (!isWeekKey(raw.weekStart)) return fail(`${where} has no valid week.`);
     if (!isTime(raw.startedAt)) return fail(`${where} has no valid start time.`);
+    if (weekStartOf(new Date(raw.startedAt)) !== raw.weekStart) return fail(`${where} has a week that does not match its start time.`);
     if (!isInt(raw.lengthMin) || raw.lengthMin < MIN_LENGTH_MIN || raw.lengthMin > MAX_LENGTH_MIN) return fail(`${where} has an invalid length.`);
     const base = { id: raw.id, categoryId: raw.categoryId, weekStart: raw.weekStart, startedAt: raw.startedAt, lengthMin: raw.lengthMin };
     if (raw.status === 'running') {
@@ -132,10 +141,11 @@ export function parseBackup(text: string): Parsed {
   try {
     if (!isObj(file) || file.app !== APP_ID) return { ok: false, error: 'This is not a SlotTracker backup.' };
     if (file.schema !== SCHEMA) return { ok: false, error: `Unknown backup version ${String(file.schema)}. This app reads version ${SCHEMA}.` };
+    if (!isTime(file.exportedAt)) return { ok: false, error: 'The file has no valid exportedAt time.' };
     const settings = settingsOf(file.settings);
     const categories = categoriesOf(file.categories);
     const known = new Set(categories.map((c) => c.id));
-    return { ok: true, data: { settings, categories, plans: plansOf(file.plans, known), slots: slotsOf(file.slots, known) } };
+    return { ok: true, data: { settings, categories, plans: plansOf(file.plans, known, settings.maxPerCategory), slots: slotsOf(file.slots, known) } };
   } catch (error) {
     if (error instanceof Invalid) return { ok: false, error: error.message };
     throw error;

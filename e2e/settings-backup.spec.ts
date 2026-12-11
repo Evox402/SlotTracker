@@ -123,7 +123,7 @@ test('an invalid file shows what is wrong and changes nothing; replacing existin
     wrongApp: Buffer.from(JSON.stringify({ app: 'other', schema: 1 })),
     unknownSchema: Buffer.from(JSON.stringify({ app: 'slottracker', schema: 7 })),
     brokenRefs: Buffer.from(JSON.stringify({
-      app: 'slottracker', schema: 1, exportedAt: 'x',
+      app: 'slottracker', schema: 1, exportedAt: '2026-12-10T11:00:00.000Z',
       settings: { id: 'settings', defaultLengthMin: 60, maxPerCategory: 3, setupDone: true },
       categories: [], plans: [{ weekStart: '2026-12-07', allocations: { ghost: 1 }, bonus: {} }], slots: [],
     })),

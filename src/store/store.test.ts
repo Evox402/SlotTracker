@@ -99,7 +99,7 @@ describe('backup (export and import)', () => {
     await target.slots.finish(a.id, '2026-12-08T11:00:00.000Z');
     const b = await target.slots.start({ categoryId: reading.id, weekStart: '2026-12-07', startedAt: '2026-12-09T10:00:00.000Z', lengthMin: 45 });
     await target.slots.cancel(b.id, '2026-12-09T10:05:00.000Z');
-    await target.slots.start({ categoryId: games.id, weekStart: '2026-12-07', startedAt: '2026-12-13T23:50:00.000Z', lengthMin: 90 });
+    await target.slots.start({ categoryId: games.id, weekStart: '2026-12-07', startedAt: '2026-12-13T22:50:00.000Z', lengthMin: 90 });
     await target.settings.put({ defaultLengthMin: 90, maxPerCategory: 4, setupDone: true });
   }
 
@@ -145,29 +145,37 @@ describe('backup (export and import)', () => {
   });
 
   describe('rejects an invalid file with a message and leaves the data untouched', () => {
-    async function valid() {
+    type Json = Record<string, unknown>;
+    type File = { [key: string]: unknown; categories: Json[]; slots: Json[]; settings: Json };
+    async function valid(): Promise<File> {
       await seed(store);
-      return JSON.parse(await store.exportJson(EXPORTED_AT)) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+      return JSON.parse(await store.exportJson(EXPORTED_AT)) as File;
     }
-    const slotOf = (f: Record<string, any>, status: string) => f.slots.find((x: { status: string }) => x.status === status); // eslint-disable-line @typescript-eslint/no-explicit-any
-    const cases: [string, (f: Record<string, any>) => unknown, RegExp][] = [ // eslint-disable-line @typescript-eslint/no-explicit-any
+    const slotOf = (f: File, status: string) => f.slots.find((x) => x.status === status) ?? {};
+    const text = (value: unknown) => JSON.stringify(value);
+    const cases: [string, (f: File) => string, RegExp][] = [
       ['not JSON', () => 'this is not json {', /not valid JSON/i],
-      ['JSON but not an object', () => [1, 2], /not a SlotTracker backup/i],
-      ['wrong app', (f) => ({ ...f, app: 'other' }), /not a SlotTracker backup/i],
-      ['unknown schema', (f) => ({ ...f, schema: 99 }), /version 99/i],
-      ['missing settings', (f) => ({ ...f, settings: undefined }), /settings/i],
-      ['settings out of range', (f) => ({ ...f, settings: { ...f.settings, defaultLengthMin: 7 } }), /slot length/i],
-      ['category with an unknown colour', (f) => ({ ...f, categories: [{ ...f.categories[0], color: 'pink' }] }), /colour/i],
-      ['category with more than 5 items', (f) => ({ ...f, categories: [{ ...f.categories[0], items: ['1', '2', '3', '4', '5', '6'] }] }), /items/i],
-      ['plan for an unknown category', (f) => ({ ...f, plans: [{ weekStart: '2026-12-07', allocations: { nope: 1 }, bonus: {} }] }), /unknown category/i],
-      ['slot for an unknown category', (f) => ({ ...f, slots: [{ ...slotOf(f, 'done'), categoryId: 'nope' }] }), /unknown category/i],
-      ['done slot without endedAt', (f) => ({ ...f, slots: [{ ...slotOf(f, 'done'), endedAt: undefined }] }), /endedAt/i],
-      ['two running slots', (f) => ({ ...f, slots: [slotOf(f, 'running'), { ...slotOf(f, 'running'), id: 'again' }] }), /running/i],
+      ['JSON but not an object', () => text([1, 2]), /not a SlotTracker backup/i],
+      ['wrong app', (f) => text({ ...f, app: 'other' }), /not a SlotTracker backup/i],
+      ['unknown schema', (f) => text({ ...f, schema: 99 }), /version 99/i],
+      ['missing exportedAt', (f) => text({ ...f, exportedAt: undefined }), /exportedAt/i],
+      ['missing settings', (f) => text({ ...f, settings: undefined }), /settings/i],
+      ['settings out of range', (f) => text({ ...f, settings: { ...f.settings, defaultLengthMin: 7 } }), /slot length/i],
+      ['category with an unknown colour', (f) => text({ ...f, categories: [{ ...f.categories[0], color: 'pink' }] }), /colour/i],
+      ['category with more than 5 items', (f) => text({ ...f, categories: [{ ...f.categories[0], items: ['1', '2', '3', '4', '5', '6'] }] }), /items/i],
+      ['plan for an unknown category', (f) => text({ ...f, plans: [{ weekStart: '2026-12-07', allocations: { nope: 1 }, bonus: {} }] }), /unknown category/i],
+      ['plan for a date that is not a Monday', (f) => text({ ...f, plans: [{ weekStart: '2026-12-09', allocations: {}, bonus: {} }] }), /valid week/i],
+      ['plan for an impossible date', (f) => text({ ...f, plans: [{ weekStart: '2026-13-45', allocations: {}, bonus: {} }] }), /valid week/i],
+      ['plan above the max per category', (f) => text({ ...f, plans: [{ weekStart: '2026-12-07', allocations: { [String(f.categories[0]?.id)]: 5 }, bonus: {} }] }), /more than/i],
+      ['slot for an unknown category', (f) => text({ ...f, slots: [{ ...slotOf(f, 'done'), categoryId: 'nope' }] }), /unknown category/i],
+      ['slot week that does not match its start', (f) => text({ ...f, slots: [{ ...slotOf(f, 'done'), weekStart: '2026-11-30' }] }), /week/i],
+      ['done slot without endedAt', (f) => text({ ...f, slots: [{ ...slotOf(f, 'done'), endedAt: undefined }] }), /endedAt/i],
+      ['two running slots', (f) => text({ ...f, slots: [slotOf(f, 'running'), { ...slotOf(f, 'running'), id: 'again' }] }), /running/i],
     ];
-    it.each(cases)('%s', async (_name, break_, message) => {
+    it.each(cases)('%s', async (_name, broken, message) => {
       const file = await valid();
       const before = await snapshot(store);
-      const result = await store.importJson(typeof break_(file) === 'string' ? (break_(file) as string) : JSON.stringify(break_(file)));
+      const result = await store.importJson(broken(file));
       expect(result.ok).toBe(false);
       expect(result.ok === false && result.error).toMatch(message);
       expect(await snapshot(store)).toEqual(before);

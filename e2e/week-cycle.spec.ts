@@ -29,9 +29,10 @@ test('the week rolls over: Monday shows no plan, Plan has the recap and pre-fill
 
   await jumpTo(page, MONDAY_0001);
   await expect(page.getByRole('heading', { name: 'No plan for this week' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /left$/ })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'What now?' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Plan this week' }).click();
   await expect(page.getByRole('region', { name: 'Last week' })).toContainText('4 of 5 done · Games 2/2 · Project 0/1 · Reading 2/2');
+  await expect(page.getByRole('region', { name: 'Last week' })).toContainText('1 slot expired');
   await expect(page.getByLabel('Games: 2', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Project: 1', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Reading: 2', { exact: true })).toBeVisible();
@@ -55,6 +56,7 @@ test('the week rolls over: Monday shows no plan, Plan has the recap and pre-fill
 test('without a previous week Plan shows no recap and no "Same as last week"', async ({ page }) => {
   await setupWeek(page);
   await page.getByRole('button', { name: 'Edit plan' }).click();
+  await expect(page.getByLabel('Games: 2', { exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Last week' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Same as last week' })).toHaveCount(0);
 });

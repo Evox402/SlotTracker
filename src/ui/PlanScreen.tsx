@@ -21,7 +21,12 @@ export function PlanScreen(props: Props) {
   const { data, view } = useWeek();
   const target = props.target ?? view.weekStart;
   const planData = usePlanData(target, data.categories);
-  return planData ? <PlanForm {...props} target={target} planData={planData} /> : null;
+  if (planData) return <PlanForm {...props} target={target} planData={planData} />;
+  return (
+    <main className="flex flex-col gap-[var(--space-stack)]">
+      <h1 className="m-0 text-[length:var(--font-size-screen)] font-extrabold">{strings.plan.title}</h1>
+    </main>
+  );
 }
 
 function PlanForm({ target, planData, onBack, onSaved, stepLabel }: Props & { target: WeekKey; planData: PlanData }) {
@@ -53,6 +58,9 @@ function PlanForm({ target, planData, onBack, onSaved, stepLabel }: Props & { ta
         <section aria-label={strings.plan.lastWeek} className="rounded-card bg-card p-4">
           <h2 className="m-0 text-[length:var(--font-size-small)] font-bold uppercase tracking-wide text-muted">{strings.plan.lastWeek}</h2>
           <p className="m-0 mt-1 text-[length:var(--font-size-body)]">{strings.plan.recap(planData.recap)}</p>
+          {planData.recap.expired > 0 && (
+            <p className="m-0 mt-1 text-[length:var(--font-size-small)] text-muted">{strings.plan.expired(planData.recap.expired)}</p>
+          )}
         </section>
       )}
       {planData.recap && editable && (

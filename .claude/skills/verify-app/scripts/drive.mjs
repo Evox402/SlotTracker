@@ -233,6 +233,7 @@ const flows = {
     await open();
     await planThree();
     await click('button', 'Edit plan');
+    await see(page.getByLabel('Games: 2', { exact: true }));
     notes.noRecapWithoutPreviousWeek = (await page.getByRole('region', { name: 'Last week' }).count()) === 0 && (await page.getByRole('button', { name: 'Same as last week' }).count()) === 0;
     await shot('p1-ac2-no-previous-week');
     await click('button', 'Plan 5 slots');
@@ -274,7 +275,7 @@ const flows = {
     await click('button', '← Week');
     await jumpTo('2026-12-14T00:10:00+01:00');
     await click('button', /^Project running/);
-    await shot('p1-ac5-after-midnight-overtime');
+    await shot('p1-ac5-after-midnight-running');
     await click('button', 'Done', { exact: true });
     await see(page.getByRole('heading', { name: '4 slots left, 7 days to go' }));
     await shot('p1-ac4-monday-next-week-active');
@@ -344,7 +345,7 @@ const flows = {
     await shot('p2-ac6-confirm');
     await click('button', 'Replace');
     const bad = path.join(outDir, 'p2-corrupt.json');
-    fs.writeFileSync(bad, JSON.stringify({ app: 'slottracker', schema: 1, settings: { defaultLengthMin: 60, maxPerCategory: 3, setupDone: true }, categories: [], plans: [{ weekStart: '2026-12-07', allocations: { ghost: 1 }, bonus: {} }], slots: [] }));
+    fs.writeFileSync(bad, JSON.stringify({ app: 'slottracker', schema: 1, exportedAt: '2026-12-10T11:00:00.000Z', settings: { defaultLengthMin: 60, maxPerCategory: 3, setupDone: true }, categories: [], plans: [{ weekStart: '2026-12-07', allocations: { ghost: 1 }, bonus: {} }], slots: [] }));
     await page.locator('input[type=file]').setInputFiles(bad);
     await see(page.getByRole('alert').filter({ hasText: 'Import failed' }));
     notes.importError = await page.getByRole('alert').filter({ hasText: 'Import failed' }).innerText();

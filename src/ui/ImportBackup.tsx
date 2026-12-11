@@ -24,9 +24,15 @@ export function ImportBackup({ label, className, onDone }: Props) {
     input.current?.click();
   };
 
+  const start = () => {
+    if (!hasData) return pick();
+    setError(null);
+    setConfirming(true);
+  };
+
   return (
     <>
-      <button type="button" onClick={() => (hasData ? (setError(null), setConfirming(true)) : pick())} className={className}>
+      <button type="button" onClick={start} className={className}>
         {label}
       </button>
       <input
