@@ -1,0 +1,38 @@
+{
+  "installabilityErrors": [
+    {
+      "errorId": "in-incognito",
+      "errorArguments": []
+    }
+  ],
+  "manifest": {
+    "name": "SlotTracker",
+    "short_name": "SlotTracker",
+    "description": "Plan a few time slots a week, start one with a tap.",
+    "start_url": "/SlotTracker/",
+    "display": "standalone",
+    "background_color": "#EEF2F7",
+    "theme_color": "#16233A",
+    "lang": "en",
+    "scope": "/SlotTracker/",
+    "icons": [
+      {
+        "src": "icon-192.png",
+        "sizes": "192x192",
+        "type": "image/png"
+      },
+      {
+        "src": "icon-512.png",
+        "sizes": "512x512",
+        "type": "image/png"
+      },
+      {
+        "src": "icon-512.png",
+        "sizes": "512x512",
+        "type": "image/png",
+        "purpose": "maskable"
+      }
+    ]
+  },
+  "serviceWorkerScope": "http://localhost:4173/SlotTracker/"
+}
