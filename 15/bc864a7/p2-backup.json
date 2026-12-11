@@ -1,0 +1,74 @@
+{
+  "app": "slottracker",
+  "schema": 1,
+  "exportedAt": "2026-12-10T11:00:01.948Z",
+  "settings": {
+    "id": "settings",
+    "defaultLengthMin": 75,
+    "maxPerCategory": 3,
+    "setupDone": true
+  },
+  "categories": [
+    {
+      "id": "42d70c97-f18d-4125-8596-a9bc73d60404",
+      "name": "Games",
+      "color": "blue",
+      "items": [
+        "Forza",
+        "Dark Souls",
+        "Mario"
+      ],
+      "order": 0
+    },
+    {
+      "id": "125aebc5-2e49-4c30-8c80-e658550468d4",
+      "name": "Project",
+      "color": "green",
+      "items": [
+        "SlotTracker"
+      ],
+      "order": 1
+    },
+    {
+      "id": "8bcee1cb-9e5e-449d-beeb-b111c2ed0a5d",
+      "name": "Reading",
+      "color": "amber",
+      "items": [
+        "Project Hail Mary",
+        "Atomic Habits"
+      ],
+      "order": 2
+    }
+  ],
+  "plans": [
+    {
+      "weekStart": "2026-12-07",
+      "allocations": {
+        "42d70c97-f18d-4125-8596-a9bc73d60404": 2,
+        "125aebc5-2e49-4c30-8c80-e658550468d4": 1,
+        "8bcee1cb-9e5e-449d-beeb-b111c2ed0a5d": 2
+      },
+      "bonus": {}
+    }
+  ],
+  "slots": [
+    {
+      "id": "cf895ab5-a021-41b4-bfd7-8f32a18af917",
+      "categoryId": "42d70c97-f18d-4125-8596-a9bc73d60404",
+      "weekStart": "2026-12-07",
+      "startedAt": "2026-12-10T11:00:01.231Z",
+      "lengthMin": 60,
+      "endedAt": "2026-12-10T11:00:01.281Z",
+      "status": "done"
+    },
+    {
+      "id": "bd8a7985-dc3f-4ece-8e34-fc8678385af8",
+      "categoryId": "42d70c97-f18d-4125-8596-a9bc73d60404",
+      "weekStart": "2026-12-07",
+      "startedAt": "2026-12-10T11:00:01.465Z",
+      "lengthMin": 75,
+      "endedAt": "2026-12-10T11:00:01.565Z",
+      "status": "cancelled"
+    }
+  ]
+}
