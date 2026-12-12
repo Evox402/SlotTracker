@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { importBackup } from '../app/commands';
 import { run } from '../app/errors';
 import { useWeek } from '../app/week-context';
+import type { ImportError } from '../store/backup';
 import { strings } from '../strings';
 
 interface Props {
@@ -16,7 +17,7 @@ export function ImportBackup({ label, className, onDone }: Props) {
   const hasData = data.settings.setupDone || data.categories.length > 0;
   const input = useRef<HTMLInputElement>(null);
   const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ImportError | null>(null);
 
   const pick = () => {
     setConfirming(false);
@@ -48,7 +49,7 @@ export function ImportBackup({ label, className, onDone }: Props) {
           if (!file) return;
           void run(importBackup(file)).then((result) => {
             if (result?.ok) onDone?.(strings.settings.restored);
-            else if (result) setError(strings.settings.importFailed(result.error));
+            else if (result) setError(result.error);
           });
         }}
       />
@@ -66,9 +67,12 @@ export function ImportBackup({ label, className, onDone }: Props) {
         </div>
       )}
       {error && (
-        <p role="alert" className="col-span-2 m-0 font-semibold text-ink">
-          {error}
-        </p>
+        <div role="alert" className="col-span-2 text-ink">
+          <p className="m-0 font-semibold">{strings.settings.importFailed(error.message)}</p>
+          {error.detail && (
+            <p className="m-0 mt-1 break-words text-[length:var(--font-size-small)] text-muted">{strings.settings.importDetail(error.detail)}</p>
+          )}
+        </div>
       )}
     </>
   );

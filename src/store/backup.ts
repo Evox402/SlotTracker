@@ -1,4 +1,5 @@
 import { weekStartOf } from '../domain/week';
+import { strings } from '../strings';
 import {
   COLOR_KEYS,
   LENGTH_STEP_MIN,
@@ -23,8 +24,13 @@ export interface BackupData {
   slots: SlotRecord[];
 }
 
-export type Result = { ok: true } | { ok: false; error: string };
-type Parsed = { ok: true; data: BackupData } | { ok: false; error: string };
+/** Why a file was refused: a plain sentence for the user, and the technical part for support. */
+export interface ImportError {
+  message: string;
+  detail?: string;
+}
+export type Result = { ok: true } | { ok: false; error: ImportError };
+type Parsed = { ok: true; data: BackupData } | { ok: false; error: ImportError };
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -39,9 +45,16 @@ const isWeekKey = (v: unknown): v is string => {
   return weekStartOf(new Date(y, m - 1, d)) === v;
 };
 
-class Invalid extends Error {}
-const fail = (message: string): never => {
-  throw new Invalid(message);
+class Invalid extends Error {
+  constructor(
+    detail: string,
+    readonly userMessage: string,
+  ) {
+    super(detail);
+  }
+}
+const fail = (detail: string, userMessage: string = strings.backup.damaged): never => {
+  throw new Invalid(detail, userMessage);
 };
 
 export function serialise(data: BackupData, exportedAt: string): string {
@@ -81,7 +94,7 @@ function categoriesOf(v: unknown): Category[] {
 function countsOf(v: unknown, where: string, known: Set<string>, max = Infinity): Record<string, number> {
   if (!isObj(v)) return fail(`${where} is missing.`);
   for (const [id, n] of Object.entries(v)) {
-    if (!known.has(id)) return fail(`${where} refers to an unknown category (${id}).`);
+    if (!known.has(id)) return fail(`${where} refers to an unknown category (${id}).`, strings.backup.brokenPlan);
     if (!isInt(n) || n < 0) return fail(`${where} has an invalid count for ${id}.`);
     if (n > max) return fail(`${where} has more than ${max} slots for ${id}.`);
   }
@@ -112,7 +125,7 @@ function slotsOf(v: unknown, known: Set<string>): SlotRecord[] {
     if (!isObj(raw) || !isStr(raw.id) || !isStr(raw.categoryId)) return fail(`${where} needs an id and a category.`);
     if (ids.has(raw.id)) return fail(`${where} repeats the id ${raw.id}.`);
     ids.add(raw.id);
-    if (!known.has(raw.categoryId)) return fail(`${where} refers to an unknown category.`);
+    if (!known.has(raw.categoryId)) return fail(`${where} refers to an unknown category.`, strings.backup.brokenSlot);
     if (!isWeekKey(raw.weekStart)) return fail(`${where} has no valid week.`);
     if (!isTime(raw.startedAt)) return fail(`${where} has no valid start time.`);
     if (!isInt(raw.lengthMin) || raw.lengthMin < MIN_LENGTH_MIN || raw.lengthMin > MAX_LENGTH_MIN) return fail(`${where} has an invalid length.`);
@@ -135,18 +148,20 @@ export function parseBackup(text: string): Parsed {
   try {
     file = JSON.parse(text);
   } catch {
-    return { ok: false, error: 'This file is not valid JSON.' };
+    return { ok: false, error: { message: strings.backup.notJson } };
   }
   try {
-    if (!isObj(file) || file.app !== APP_ID) return { ok: false, error: 'This is not a SlotTracker backup.' };
-    if (file.schema !== SCHEMA) return { ok: false, error: `Unknown backup version ${String(file.schema)}. This app reads version ${SCHEMA}.` };
-    if (!isTime(file.exportedAt)) return { ok: false, error: 'The file has no valid exportedAt time.' };
+    if (!isObj(file) || file.app !== APP_ID) return { ok: false, error: { message: strings.backup.wrongApp } };
+    if (file.schema !== SCHEMA) {
+      return { ok: false, error: { message: strings.backup.unknownSchema, detail: `version ${String(file.schema)}, expected ${SCHEMA}` } };
+    }
+    if (!isTime(file.exportedAt)) return fail('The file has no valid exportedAt time.');
     const settings = settingsOf(file.settings);
     const categories = categoriesOf(file.categories);
     const known = new Set(categories.map((c) => c.id));
     return { ok: true, data: { settings, categories, plans: plansOf(file.plans, known, settings.maxPerCategory), slots: slotsOf(file.slots, known) } };
   } catch (error) {
-    if (error instanceof Invalid) return { ok: false, error: error.message };
+    if (error instanceof Invalid) return { ok: false, error: { message: error.userMessage, detail: error.message } };
     throw error;
   }
 }

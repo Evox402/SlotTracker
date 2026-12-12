@@ -124,6 +124,15 @@ export const strings = {
     keep: 'Keep my data',
     restored: 'Backup restored.',
     importFailed: (reason: string) => `Import failed, nothing was changed. ${reason}`,
+    importDetail: (detail: string) => `Details: ${detail}`,
     restore: 'Restore from a backup',
+  },
+  backup: {
+    notJson: "This file can't be read as a backup. It may be damaged, or not a backup at all.",
+    wrongApp: 'This file is not a SlotTracker backup.',
+    unknownSchema: "This backup is in a format that this version of SlotTracker can't read.",
+    damaged: 'This backup is damaged: some of its information is missing or wrong.',
+    brokenPlan: "This backup is damaged: a plan includes a category that isn't in the file.",
+    brokenSlot: "This backup is damaged: a slot belongs to a category that isn't in the file.",
   },
 };

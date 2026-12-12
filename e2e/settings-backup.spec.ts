@@ -129,10 +129,10 @@ test('an invalid file shows what is wrong and changes nothing; replacing existin
     })),
   };
   const expected: [keyof typeof bad, RegExp][] = [
-    ['notJson', /not valid JSON/],
+    ['notJson', /can't be read as a backup/],
     ['wrongApp', /not a SlotTracker backup/],
-    ['unknownSchema', /Unknown backup version 7/],
-    ['brokenRefs', /unknown category/],
+    ['unknownSchema', /can't read\..*Details: version 7, expected 1/],
+    ['brokenRefs', /a plan includes a category that isn't in the file\..*Details: The plan for 2026-12-07 refers to an unknown category/],
   ];
   await settings(page);
   await page.getByRole('button', { name: 'Import' }).click();
