@@ -1,0 +1,30 @@
+# Who owns which file. `scripts/workflow.sh update` replaces the workflow's files and never touches the rest.
+# One glob per line, * also matches /.
+#   <glob>        belongs to the workflow: change it in the ai-dev-workflow repo, not in a project
+#   note <glob>   belongs to the project, but starts from the template: an update only mentions template changes
+.claude/agents/reviewer.md
+.claude/hooks/*
+.claude/settings.json
+.claude/skills/brainstorm/*
+.claude/skills/design/*
+.claude/skills/scaffold/*
+.claude/skills/feature/*
+.claude/skills/implement/*
+.claude/protected-paths
+.claude/workflow-files
+.github/ISSUE_TEMPLATE/*
+docs/agents/definition-of-done.md
+docs/agents/tracker.md
+scripts/design-shots.sh
+scripts/gates.sh
+scripts/integrity.mjs
+scripts/mutate.sh
+scripts/tracker.sh
+scripts/workflow.sh
+note .claude/risk-paths
+note .claude/protected-paths-project
+note .github/workflows/ci.yml
+note .gitignore
+note CLAUDE.md
+note docs/agents/project-gates.md
+note docs/coding-standards.md

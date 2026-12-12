@@ -18,9 +18,10 @@ const toRegExp = (glob) => new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/g, '\\$
 export const matches = (file, globs) => globs.some((g) => toRegExp(g).test(file));
 export const splitGlobs = (text) => text.split(/[\s,`]+/).filter((g) => g && !/^none\.?$/i.test(g));
 
-/** The rules in .claude/protected-paths as they were at `base`, so a ticket can't relax them for itself. */
+/** The rules in .claude/protected-paths and .claude/protected-paths-project as they were at `base`, so a ticket can't relax them for itself. */
 export function protectedRules(base) {
-  const lines = (show(base, '.claude/protected-paths') ?? show('HEAD', '.claude/protected-paths') ?? '')
+  const lines = ['.claude/protected-paths', '.claude/protected-paths-project']
+    .map((f) => show(base, f) ?? show('HEAD', f) ?? '').join('\n')
     .split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean);
   const bootstrapped = show(base, 'package.json') !== null;
   const block = lines.filter((l) => !l.startsWith('report '));

@@ -41,10 +41,12 @@ Local-only data, no backend (ADR 0003). Timer computed from timestamps (ADR 0002
   `/implement [#N]` (one ticket per session: build, prove, one review → PR).
 - UI work follows `docs/DESIGN.md` (screens, states, viewports) and the screenshots and source in `docs/design/`;
   tokens come from the theme.
-- Done means passing `docs/agents/definition-of-done.md`: test-first, every acceptance criterion proven in the
+- Done means passing `docs/agents/definition-of-done.md` and `docs/agents/project-gates.md`: test-first, every acceptance criterion proven in the
   running app with evidence, one fresh review triaged. No gate is optional.
 - Living docs: `docs/PRD.md`, `docs/SPEC.md`, `docs/DESIGN.md`, `docs/adr/`. Feature specs: `docs/changes/`
   (frozen when done). Issues hold work orders only, never the spec.
+- Files listed in `.claude/workflow-files` come from ai-dev-workflow (version: `.workflow-version`). Don't edit them here;
+  `scripts/workflow.sh update` replaces them.
 - Repo creation, default branch, Pages and secrets are human steps; agents can't change repo settings.
 
 ## Gotchas
