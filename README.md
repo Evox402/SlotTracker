@@ -18,4 +18,4 @@ Commands (dev, check, build, test:e2e, preview) are listed in [`CLAUDE.md`](CLAU
 Work happens ticket by ticket: start a Claude Code cloud session and run `/implement`. It picks the next
 ready issue, builds it test-first, verifies it in the running app and opens a PR with evidence.
 
-Created from the cloud-dev-template.
+Created from ai-dev-workflow; `scripts/workflow.sh update` brings newer versions of the workflow.
