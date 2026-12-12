@@ -33,16 +33,19 @@ a recommended answer and its reason, dig into vague answers, never ask for facts
 
 Small features may need only 3–4 questions. Don't pad the interview.
 
-## 3. Confirm the size and the breakdown
+## 3. Gap check, size and breakdown
 
-Summarise in ≤8 bullets and propose one of:
+First run the gap check from `/scaffold` §3 on the feature against the existing app: undefined states (empty,
+zero, in-progress items meeting edit or delete), contradictions with existing rules, stories without a screen.
+Ask about each with your recommendation (none found is fine). Then summarise in ≤8 bullets and propose one of:
 - **Small**: fits in one `/implement` session, no screen changes, no SPEC-level decision. → one ticket.
 - **Regular**: a change file plus 2+ tickets (and a design ticket if screens change).
 Iterate until the user approves. Don't slice finer than needed: each ticket pays a fixed cost.
 
 ## 4a. Small feature: the issue becomes the ticket
 
-Rewrite #N's body with the standard ticket template (`.claude/skills/scaffold/references/ticket-template.md`),
+Rewrite #N's body with the standard ticket template (`.claude/skills/scaffold/references/ticket-template.md`,
+including its **Review** line),
 keeping the user's original text under `## Original request`. `**Spec:**` points to the relevant
 `docs/SPEC.md` section. Label `ready-for-agent`. No files change, no PR. Next step: `/implement #N`.
 

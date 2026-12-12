@@ -7,15 +7,32 @@ cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 input=$(cat)
 echo "$input" | grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true' && exit 0
 
-log=.agent/gates.log
-for gate in check build test:e2e; do
-  if ! npm run --silent "$gate" >"$log" 2>&1; then
-    {
-      echo "Gate failed: npm run $gate (ticket #$(cat .agent/current)). Last lines:"
-      tail -n 25 "$log"
-      echo "Fix it before finishing. If it can't be fixed, ship the PR with needs-human and remove .agent/current."
-    } >&2
-    exit 2
-  fi
-done
+# A background reviewer may be running the same gates right now (same preview port, same build output).
+# Running them in parallel gives false failures, so skip this time: the main session resumes when the
+# reviewer reports, and the hook runs again when it stops after that.
+busy() {
+  local root pid cwd
+  root=$(pwd -P)
+  for pid in $(pgrep -f 'playwright test|vite build|vitest run' 2>/dev/null); do
+    if [ -r "/proc/$pid/cwd" ]; then
+      cwd=$(readlink "/proc/$pid/cwd" 2>/dev/null) || continue
+      case "$cwd" in "$root"|"$root"/*) return 0 ;; esac
+    else
+      return 0 # no /proc (macOS): any match counts
+    fi
+  done
+  return 1
+}
+if busy; then
+  echo "$(date '+%F %T') skipped: another gate run (reviewer?) is active in this project" >.agent/gates-skipped.log
+  exit 0
+fi
+
+if ! err=$(bash scripts/gates.sh 2>&1 >/dev/null); then
+  {
+    echo "Gate failed (ticket #$(cat .agent/current)): $err" | head -n 30
+    echo "Fix it before finishing. If it can't be fixed, ship the PR with needs-human and remove .agent/current."
+  } >&2
+  exit 2
+fi
 exit 0

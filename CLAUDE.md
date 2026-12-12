@@ -33,8 +33,9 @@ Local-only data, no backend (ADR 0003). Timer computed from timestamps (ADR 0002
 - **Recap**: last week's done/planned per category, shown when planning.
 
 ## Workflow
-- Tickets are GitHub issues. **Use `scripts/tracker.sh` for all issue/PR work** (`gh issue`/`gh pr` fail in
-  cloud sessions because GraphQL is blocked). Conventions: `docs/agents/tracker.md`.
+- Tickets are GitHub issues, or `docs/tickets/` files with the local tracker. **Use `scripts/tracker.sh` for all
+  issue/PR work** (`gh issue`/`gh pr` fail in cloud sessions because GraphQL is blocked). Conventions:
+  `docs/agents/tracker.md`.
 - New project: `/brainstorm` → `/design` → `/scaffold`, each in a fresh session, each ending with a PR to merge.
   Then `/feature #N` (feature issue → change file + tickets; `/design #M` if it changes screens) ·
   `/implement [#N]` (one ticket per session: build, prove, one review → PR).

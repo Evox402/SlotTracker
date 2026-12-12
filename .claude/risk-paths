@@ -1,0 +1,9 @@
+# Globs (one per line, * also matches /) for code whose mistakes are expensive: stored data, schema,
+# import/export, migrations, date/time rules, auth. Filled by /scaffold from the SPEC's module map.
+# A ticket marked "**Review:** light" whose diff touches one of these gets a full review anyway
+# (scripts/tracker.sh review-level). Example:
+# src/store/*
+# src/domain/week*
+src/store/*
+src/domain/week*
+src/app/persistence.ts

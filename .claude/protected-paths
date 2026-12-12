@@ -1,0 +1,24 @@
+# The gate machinery: files that decide whether a ticket passes. One glob per line, * also matches /.
+#   <glob>          blocked during /implement (.claude/hooks/protect-gates.mjs) and fails `tracker.sh proof`,
+#                   unless the ticket on main has a line "**May change gates:** <globs>"
+#   report <glob>   not blocked (the file also has non-gate content), but every change needs a reason in the PR
+# Before the project has a package.json (ticket #1), only files that already exist are protected.
+.claude/settings*.json
+.claude/hooks/*
+.claude/agents/*
+.claude/skills/implement/*
+.claude/protected-paths
+.claude/risk-paths
+.github/workflows/*
+scripts/gates.sh
+scripts/mutate.sh
+scripts/tracker.sh
+scripts/integrity.mjs
+docs/agents/definition-of-done.md
+eslint.config.*
+.eslintrc*
+tsconfig*.json
+vitest.config.*
+vitest.workspace.*
+playwright.config.*
+report vite.config.*

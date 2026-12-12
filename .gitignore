@@ -8,4 +8,5 @@ playwright-report/
 .env
 .env.*
 .DS_Store
+evidence/
 *.tsbuildinfo

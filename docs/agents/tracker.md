@@ -1,4 +1,9 @@
-# Issue tracker: GitHub (via REST)
+# Issue tracker
+
+Two backends behind the same `scripts/tracker.sh` commands. `scripts/tracker.sh repo` says which one is active
+(`$TRACKER`, else `.tracker`, else GitHub when `origin` points at GitHub, else local).
+
+## GitHub (via REST)
 
 Tickets are GitHub issues in this repo. **Always use `scripts/tracker.sh`.** Never use `gh issue …` or
 `gh pr …`: in cloud sessions the GitHub proxy blocks GraphQL and those commands fail with 403.
@@ -28,8 +33,18 @@ Run `scripts/tracker.sh help` for all commands.
 Only records, never conversation: the session started, a link to the PR, a summary of the evidence, and why the issue was escalated.
 Discussion happens in sessions; the results land in issues.
 
-## Switching to local markdown
+## Local (files, no remote)
 
-If GitHub issues prove impractical, reimplement the same `tracker.sh` commands on top of
-`tickets/NN-slug.md` files (lifecycle as a `Status:` line) and update this file. The skills only touch
-tickets through `tracker.sh`, so they don't need to change.
+| Concept | Representation |
+|---|---|
+| Ticket | `docs/tickets/NN-<slug>.md`: `# NN: <title>`, a `**Status:**` line, then the same body as an issue |
+| Labels | The `**Status:**` line, comma-separated (`ready-for-agent, in-progress`). `done`/`wontfix` = closed |
+| Dependencies | The `**Blocked by:** #1` line, as on GitHub |
+| Phase | The body's `**Milestone:**` line |
+| PR | `docs/prs/<branch>.md`, committed on the ticket's branch: the same body as a GitHub PR |
+| Evidence | `evidence/<N>/<commit>/` in the working folder (untracked); the PR file shows it with relative links |
+| CI | None. The Stop hook runs the gates; `tracker.sh checks` says so |
+| Done | You merge the branch into `main`. A ticket `in-review` whose PR file is on the current branch counts as closed, so merging closes it, as on GitHub. `tracker.sh sync` (run by `/implement` on `main`) then sets it to `done` |
+| Comments | Appended under `## Comments` in the ticket file. Write review comments there for `/implement #N fix` |
+
+Every write commits only the touched file on the current branch, so ticket state travels with merges.

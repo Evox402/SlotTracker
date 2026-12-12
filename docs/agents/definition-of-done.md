@@ -12,10 +12,15 @@ can't be met, the PR is labelled `needs-human`, and the blocking gate is named.
 - [ ] Bug fixes start with a test that reproduces the bug and fails before the fix.
 - [ ] Tests check behaviour through public interfaces, with expected values from an independent source
       (spec, worked example), not recomputed the way the code computes them.
-- [ ] No test was skipped, deleted or weakened to make the suite pass.
+- [ ] No test was skipped, deleted or weakened to make the suite pass, no check was switched off and no gate file
+      changed: `scripts/tracker.sh integrity N` is empty, or each finding has a reason that the PR shows. Files in
+      `.claude/protected-paths` change only if the ticket says `**May change gates:**`.
+- [ ] The tests can fail: at least 2 mutations of the ticket's core rules were killed and none survived
+      (`scripts/mutate.sh`, logged in `.agent/N/mutations.md`).
 
 ## 2. Automated checks (implementer; re-run by the Stop hook and CI)
 
+- [ ] `scripts/gates.sh` passes on the final commit (it runs the three below and records them in `.agent/gates.txt`).
 - [ ] `npm run check` (lint + typecheck + unit/integration tests) passes.
 - [ ] `npm run build` passes.
 - [ ] End-to-end tests (`npm run test:e2e`) pass.
@@ -31,7 +36,10 @@ can't be met, the PR is labelled `needs-human`, and the blocking gate is named.
 - [ ] No console errors or failed network requests during the verified flows.
 - [ ] The feature map (`.claude/skills/verify-app/features/`) reflects any user-facing change.
 
-## 4. Review (reviewer, one fresh-context pass)
+## 4. Review (reviewer, one fresh-context pass, when the review level is full)
+
+Review level: `scripts/tracker.sh review-level N`. `light` only if the ticket says so and the diff touches no
+path in `.claude/risk-paths` and the integrity check is empty; a light ticket skips this section (its proof says so).
 
 - [ ] Spec axis: every criterion's evidence is convincing, the design matches, nothing missing, nothing out
       of scope, nothing implemented wrongly.

@@ -42,9 +42,16 @@ live, so they need agreement.
 Record each decision that was hard to make or would surprise a newcomer as an ADR:
 `docs/adr/NNNN-<slug>.md` (Context / Decision / Consequences, ≤20 lines each).
 
-## 3. Tickets
+## 3. Gap check, then tickets
 
-Draft tickets per [references/ticket-template.md](references/ticket-template.md):
+Before drafting tickets, read the PRD stories, DESIGN.md states and SPEC together and look for gaps an
+implementer would otherwise guess at: states nobody defined (empty, zero, a running/in-progress item meeting
+delete or edit, boundaries, first use, after an error), rules that contradict each other, PRD vs DESIGN
+conflicts, stories without a screen, and risks that no story covers. Present them as one list, each with your
+recommended answer (≤10 items, no padding: none found is a fine result). The user decides; record the answers
+in the PRD's decision log and the SPEC, so the tickets can state them as criteria.
+
+Then draft tickets per [references/ticket-template.md](references/ticket-template.md):
 
 - **Size tickets by the session budget, not by feature.** A ticket is as much as one `/implement` session
   can build, prove and get reviewed, which for current models is a whole milestone (often 10–30 criteria).
@@ -58,8 +65,9 @@ Draft tickets per [references/ticket-template.md](references/ticket-template.md)
   proven part by part, in order. Each part is a **vertical slice**: a path through every layer that the user
   can see. Prefactoring comes first.
 - Every ticket has: what to build (user's view), acceptance criteria (`WHEN … THEN …`, observable),
-  **how to verify** (what to drive in the app to prove each criterion), a **Blocked by** line, and a **Design** line
-  naming the DESIGN.md screens and states it builds. Slice along the screens and flows in DESIGN.md.
+  **how to verify** (what to drive in the app to prove each criterion), a **Blocked by** line, a **Design** line
+  naming the DESIGN.md screens and states it builds, and a **Review** line (`full` or `light`, rule in the
+  ticket template). Slice along the screens and flows in DESIGN.md.
 - Acceptance criteria describe behaviour. Looks come from DESIGN.md, which is checked
   separately against its screenshots, so don't restate colours or layout in criteria.
 - Block a ticket only on tickets that truly gate it, so independent slices can run in parallel sessions.
@@ -76,6 +84,10 @@ any ticket be merged or split? Iterate until the user approves.
   can't see from the code.
 - `docs/coding-standards.md`: fill **Stack-specific** for the chosen stack.
 - `docs/agents/definition-of-done.md`: append the PRD's extra gates under **Project-specific gates**.
+- `.claude/risk-paths`: one glob per line for the code whose mistakes are expensive (stored data, schema,
+  import/export, migrations, date/time rules, auth), from the SPEC's module map, e.g. `src/store/*`,
+  `src/domain/week*`. A ticket marked `light` whose diff touches one of them gets a full review anyway.
+- `.claude/protected-paths`: add the stack's own gate configs if they aren't listed (lint, types, tests, CI).
 - `docs/PRD.md`: if the user answered Open questions, move them into the decision log.
 - `README.md`: replace the template's how-to with a short project README (what it is, link to the PRD/SPEC/DESIGN,
   "How to work on this" pointing to the commands in `CLAUDE.md`, and a line saying it was created from the

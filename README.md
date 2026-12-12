@@ -5,16 +5,16 @@ over a few **categories** (each with at most 5 items). During the week you only 
 and that choice shrinks as the week goes on. One tap starts a timed slot.
 
 Runs entirely on your phone (installable, offline, no account). Hosted on GitHub Pages:
-https://evox402.github.io/SlotTracker/ (once ticket #14 is merged and Pages is enabled).
+https://evox402.github.io/SlotTracker/.
 
 ## Docs
 - [Product requirements](docs/PRD.md): what and why, user stories with acceptance criteria
 - [Spec](docs/SPEC.md): modules, data model, test seams, deployment; decisions in [docs/adr/](docs/adr/)
-- Tickets: the GitHub issues (milestones M1–M3; dependency graph in the setup PR #6)
+- Tickets: the GitHub issues (the app was built in #14 and #15)
 - [Design](docs/DESIGN.md): chosen direction E, tokens, screens and states
 
 ## How to work on this
-Commands (dev, check, build, test:e2e, preview) are listed in [`CLAUDE.md`](CLAUDE.md) once ticket #14 lands.
+Commands (dev, check, build, test:e2e, preview) are listed in [`CLAUDE.md`](CLAUDE.md).
 Work happens ticket by ticket: start a Claude Code cloud session and run `/implement`. It picks the next
 ready issue, builds it test-first, verifies it in the running app and opens a PR with evidence.
 
