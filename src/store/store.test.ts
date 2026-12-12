@@ -144,6 +144,33 @@ describe('backup (export and import)', () => {
     expect(await other.plans.get('2026-11-30')).toBeUndefined();
   });
 
+  describe('explains an invalid file in plain words, with the technical part as detail', () => {
+    const DAMAGED = 'This backup is damaged: some of its information is missing or wrong.';
+    type Json = Record<string, unknown>;
+    type File = { [key: string]: unknown; categories: Json[]; plans: Json[]; slots: Json[] };
+    const explained: [string, (f: File) => unknown, { message: string; detail?: string }][] = [
+      ['another app', (f) => ({ ...f, app: 'other' }), { message: 'This file is not a SlotTracker backup.' }],
+      ['a newer version', (f) => ({ ...f, schema: 99 }), { message: "This backup is in a format that this version of SlotTracker can't read.", detail: 'version 99, expected 1' }],
+      ['a missing field', (f) => ({ ...f, exportedAt: undefined }), { message: DAMAGED, detail: 'The file has no valid exportedAt time.' }],
+      ['a broken category', (f) => ({ ...f, categories: [{ ...f.categories[0], color: 'pink' }] }), { message: DAMAGED, detail: 'Category 1 has an unknown colour.' }],
+      ['a slot without its category', (f) => ({ ...f, categories: [], plans: [] }), { message: "This backup is damaged: a slot belongs to a category that isn't in the file.", detail: 'Slot 1 refers to an unknown category.' }],
+      ['a plan without its category', (f) => ({ ...f, plans: [{ weekStart: '2026-12-07', allocations: { ghost: 1 }, bonus: {} }] }), { message: "This backup is damaged: a plan includes a category that isn't in the file.", detail: 'The plan for 2026-12-07 refers to an unknown category (ghost).' }],
+    ];
+
+    it.each(explained)('%s', async (_, damage, error) => {
+      await seed(store);
+      const file = JSON.parse(await store.exportJson(EXPORTED_AT)) as File;
+      expect(await store.importJson(JSON.stringify(damage(file)))).toEqual({ ok: false, error });
+    });
+
+    it('text that is not JSON', async () => {
+      expect(await store.importJson('this is not json {')).toEqual({
+        ok: false,
+        error: { message: "This file can't be read as a backup. It may be damaged, or not a backup at all." },
+      });
+    });
+  });
+
   describe('rejects an invalid file with a message and leaves the data untouched', () => {
     type Json = Record<string, unknown>;
     type File = { [key: string]: unknown; categories: Json[]; slots: Json[]; settings: Json };
@@ -154,7 +181,7 @@ describe('backup (export and import)', () => {
     const slotOf = (f: File, status: string) => f.slots.find((x) => x.status === status) ?? {};
     const text = (value: unknown) => JSON.stringify(value);
     const cases: [string, (f: File) => string, RegExp][] = [
-      ['not JSON', () => 'this is not json {', /not valid JSON/i],
+      ['not JSON', () => 'this is not json {', /can't be read/i],
       ['JSON but not an object', () => text([1, 2]), /not a SlotTracker backup/i],
       ['wrong app', (f) => text({ ...f, app: 'other' }), /not a SlotTracker backup/i],
       ['unknown schema', (f) => text({ ...f, schema: 99 }), /version 99/i],
@@ -176,7 +203,7 @@ describe('backup (export and import)', () => {
       const before = await snapshot(store);
       const result = await store.importJson(broken(file));
       expect(result.ok).toBe(false);
-      expect(result.ok === false && result.error).toMatch(message);
+      expect(result.ok === false && (result.error.detail ?? result.error.message)).toMatch(message);
       expect(await snapshot(store)).toEqual(before);
     });
   });
