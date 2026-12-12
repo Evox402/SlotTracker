@@ -30,6 +30,8 @@ test('categories: colours are unique, 6 is the maximum, items cap at 5 and edits
   await page.getByRole('button', { name: 'Remove item e' }).click();
   await page.getByRole('textbox', { name: 'Rename category Cat 2' }).fill('Garden');
   await page.getByRole('textbox', { name: 'Rename category Cat 2' }).press('Enter');
+  // The name shows only after it was written, so wait for it: a reload right after Enter can be faster than the write.
+  await expect(page.getByRole('region', { name: 'Garden' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'New item for Cat 1' })).toBeVisible();
 
   await page.reload();
