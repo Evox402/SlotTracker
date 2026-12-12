@@ -4,7 +4,8 @@ A ticket is **done** when its PR is merged. A PR may only be opened as ready-for
 gate below is green. These gates are **mandatory**: none are skipped for being "small" or "obvious". If a gate
 can't be met, the PR is labelled `needs-human`, and the blocking gate is named.
 
-`/scaffold` appends project-specific gates in the last section. Agents never delete or weaken gates.
+This file belongs to the workflow and is the same in every project; `/scaffold` writes the project's own gates to
+`docs/agents/project-gates.md`. Agents never delete or weaken gates.
 
 ## 1. Tests (implementer)
 
@@ -55,11 +56,7 @@ path in `.claude/risk-paths` and the integrity check is empty; a light ticket sk
 - [ ] PR closes the issue (`Closes #N`).
 - [ ] Follow-up issues are created for deferred findings.
 
-## Project-specific gates
+## 6. Project-specific gates
 
-- [ ] **Works offline:** after the first load, an E2E test switches the network off, reloads, and completes the ticket's main flow.
-- [ ] **Installable PWA:** manifest valid, service worker registered, Lighthouse installability passes on the production build (`base` `/SlotTracker/`).
-- [ ] **Accessibility AA:** `@axe-core/playwright` reports no violations on every screen the ticket touches, in light **and** dark. Touch targets ≥ 44 px.
-- [ ] **Data survives reload:** an E2E test reloads mid-flow, and everything the ticket stores (and a running timer's remaining time) is still correct.
-- [ ] **Time is controlled:** time-dependent criteria are proven with an injected clock (unit) and `page.clock` (E2E), never with real waits.
-- [ ] **Budget:** JS bundle ≤ 200 kB gzipped (`npm run build` output).
+Everything in `docs/agents/project-gates.md` (performance budgets, accessibility level, offline behaviour, …) is
+mandatory too.

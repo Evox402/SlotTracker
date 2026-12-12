@@ -2,19 +2,24 @@
 #   <glob>          blocked during /implement (.claude/hooks/protect-gates.mjs) and fails `tracker.sh proof`,
 #                   unless the ticket on main has a line "**May change gates:** <globs>"
 #   report <glob>   not blocked (the file also has non-gate content), but every change needs a reason in the PR
+# The same in every project; a project adds its own in .claude/protected-paths-project.
 # Before the project has a package.json (ticket #1), only files that already exist are protected.
 .claude/settings*.json
 .claude/hooks/*
 .claude/agents/*
 .claude/skills/implement/*
-.claude/protected-paths
+.claude/protected-paths*
 .claude/risk-paths
+.claude/workflow-files
+.workflow-version
 .github/workflows/*
 scripts/gates.sh
 scripts/mutate.sh
 scripts/tracker.sh
 scripts/integrity.mjs
+scripts/workflow.sh
 docs/agents/definition-of-done.md
+docs/agents/project-gates.md
 eslint.config.*
 .eslintrc*
 tsconfig*.json

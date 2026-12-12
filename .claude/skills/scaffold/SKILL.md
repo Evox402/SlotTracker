@@ -83,15 +83,19 @@ any ticket be merged or split? Iterate until the user approves.
   architecture pointers. Leave `## Commands` for the first ticket. Keep it under ~60 lines: only what an agent
   can't see from the code.
 - `docs/coding-standards.md`: fill **Stack-specific** for the chosen stack.
-- `docs/agents/definition-of-done.md`: append the PRD's extra gates under **Project-specific gates**.
+- `docs/agents/project-gates.md`: the PRD's extra gates as a checklist (not in `definition-of-done.md`: that file
+  belongs to the workflow, and so does everything listed in `.claude/workflow-files` without `note`. Don't edit those).
 - `.claude/risk-paths`: one glob per line for the code whose mistakes are expensive (stored data, schema,
   import/export, migrations, date/time rules, auth), from the SPEC's module map, e.g. `src/store/*`,
   `src/domain/week*`. A ticket marked `light` whose diff touches one of them gets a full review anyway.
-- `.claude/protected-paths`: add the stack's own gate configs if they aren't listed (lint, types, tests, CI).
+- `.claude/protected-paths-project`: the stack's own gate configs that `.claude/protected-paths` doesn't list (lint,
+  types, tests, CI).
 - `docs/PRD.md`: if the user answered Open questions, move them into the decision log.
 - `README.md`: replace the template's how-to with a short project README (what it is, link to the PRD/SPEC/DESIGN,
-  "How to work on this" pointing to the commands in `CLAUDE.md`, and a line saying it was created from the
-  cloud-dev-template).
+  "How to work on this" pointing to the commands in `CLAUDE.md`, and a line saying it was created from
+  ai-dev-workflow and is updated with `scripts/workflow.sh update`).
+- `template-dev/`: delete it if it's there (`git rm -r template-dev`). It holds the workflow's own changelog and
+  experiments, which "Use this template" copies along.
 
 ## 5. Publish
 
