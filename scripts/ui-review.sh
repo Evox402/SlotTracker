@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ui-review.sh: the user's visual comments on the running app, for `/design review`. Local sessions only.
+# ui-review.sh: the user's visual comments on the running app, for `/design review` in a terminal.
 #   tool                     agentation (it's in package.json) or playwright (everything else)
 #   check                    is everything there for that tool? One line per item, with the fix. Exit 1 if something is missing
 #   shot <url> <file.png> [WxH]   screenshot of the running app (default 390x844)
@@ -43,7 +43,7 @@ cmd_check() {
     if [[ -n $out ]]; then no "the production build contains Agentation ($out)" "load it in the dev server only (review-setup.md), then build again"
     else ok "not in the production build"; fi
   fi
-  if remote; then echo "note     cloud session: the review itself only works in a local session"
+  if remote; then echo "note     cloud session: /design review uses an artifact here, not this tool"
   elif out=$(pw "$S-check" open --browser=chromium about:blank 2>&1); then pw "$S-check" close >/dev/null 2>&1 || true; ok "Playwright CLI and its browser"
   else no "Playwright CLI can't open a browser: $(grep -v '^$' <<<"$out" | head -n2 | tr '\n' ' ')" "npx -y $PW install-browser chromium"; fi
   if [[ $bad == 0 ]]; then echo "ready"; else exit 1; fi
@@ -73,7 +73,7 @@ cmd_stop() {
 
 cmd_start() {
   [[ $# -ge 1 ]] || die "usage: start <url> [url…]"
-  ! remote || die "cloud session: you couldn't open the review page. Use a local session"
+  ! remote || die "cloud session: you couldn't open the review page. Use the artifact route (.claude/skills/design/references/review.md)"
   answers "$1" || die "$1 doesn't answer: start the dev server first"
   cmd_stop; sleep 0.5
   ! answers "http://localhost:$PORT" || die "port $PORT is in use: set REVIEW_PORT to another one"

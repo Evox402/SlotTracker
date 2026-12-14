@@ -1,4 +1,6 @@
-# Tool for `/design review`: Agentation or Playwright
+# Tool for `/design review` in a terminal: Agentation or Playwright
+
+Only for terminal and IDE sessions. On the web and in the desktop app, `/design review` uses artifacts and the browser pane, without any setup.
 
 | | Agentation | Playwright |
 |---|---|---|

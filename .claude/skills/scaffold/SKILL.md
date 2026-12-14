@@ -40,7 +40,7 @@ shapes, because those go stale.
 their expectations, one question at a time if there's something to discuss. Seams decide where tests
 live, so they need agreement.
 
-**Tool for `/design review`** (the user's visual comments on the running app, local sessions only). React in the browser: ask
+**Tool for `/design review`** in a terminal (the web and the desktop app need none, they use artifacts and the browser pane). React in the browser: ask
 after checkpoint 1, as its own question: "**Agentation** (recommended): you click elements in the running app and paste your
 comments into Claude; adds one dev dependency and a few lines that only run in the dev server. Or **Playwright**: you draw
 boxes on screenshots; adds nothing to the project." Any other web framework: Playwright, without asking; mention it in one

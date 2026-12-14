@@ -39,7 +39,7 @@ Local-only data, no backend (ADR 0003). Timer computed from timestamps (ADR 0002
 - New project: `/brainstorm` → `/design` → `/scaffold`, each in a fresh session, each ending with a PR to merge.
   Then `/feature #N` (feature issue → change file + tickets; `/design #M` if it changes screens) ·
   `/implement [#N]` (one ticket per session: build, prove, one review → PR) ·
-  `/design review` (your visual comments on the running app → changes; local sessions only).
+  `/design review` (your visual comments on the running app → changes; web, desktop app and terminal).
 - UI work follows `docs/DESIGN.md` (screens, states, viewports) and the screenshots and source in `docs/design/`;
   tokens come from the theme.
 - Done means passing `docs/agents/definition-of-done.md` and `docs/agents/project-gates.md`: test-first, every acceptance criterion proven in the
