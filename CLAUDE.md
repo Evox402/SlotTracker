@@ -3,7 +3,7 @@
 Mobile PWA that fights decision fatigue: plan a few time slots per week across a few categories, then start one with a single tap.
 
 ## Commands
-- `npm run dev`: Vite dev server.
+- `npm run dev`: Vite dev server on `http://localhost:5173/SlotTracker/`, with the Agentation toolbar for `/design review`.
 - `npm run check`: lint + typecheck + Vitest (domain, store). Run before every commit.
 - `npm run build`: typecheck + production build into `dist/` (bundle budget 200 kB gzipped).
 - `npm run test:e2e`: Playwright at 390×844 against the production build on `:4173` (builds and serves it itself).
@@ -38,7 +38,8 @@ Local-only data, no backend (ADR 0003). Timer computed from timestamps (ADR 0002
   `docs/agents/tracker.md`.
 - New project: `/brainstorm` → `/design` → `/scaffold`, each in a fresh session, each ending with a PR to merge.
   Then `/feature #N` (feature issue → change file + tickets; `/design #M` if it changes screens) ·
-  `/implement [#N]` (one ticket per session: build, prove, one review → PR).
+  `/implement [#N]` (one ticket per session: build, prove, one review → PR) ·
+  `/design review` (your visual comments on the running app → changes; local sessions only).
 - UI work follows `docs/DESIGN.md` (screens, states, viewports) and the screenshots and source in `docs/design/`;
   tokens come from the theme.
 - Done means passing `docs/agents/definition-of-done.md` and `docs/agents/project-gates.md`: test-first, every acceptance criterion proven in the
