@@ -19,7 +19,8 @@ so and suggest an issue or `/feature`; build it here only if the user insists an
 ## 2. Collect the comments
 
 **Agentation.** Give the user the app's link and these steps, then end your turn. There's nothing to wait for.
-> Click the round icon at the bottom right, click an element, type your comment, **Add**. Repeat for as many as you like,
+> Click the round icon at the bottom right, click an element, type your comment, **Add**. Disabled buttons don't react
+> to a click: drag a box over them instead, which also selects several elements at once. Repeat for as many as you like,
 > press **C** to copy them all, and paste them here. With several pages (different paths), copy once per page. For the
 > phone size, use the browser's device mode (F12, then Ctrl+Shift+M).
 
