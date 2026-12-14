@@ -13,6 +13,7 @@ Output: one PR with the project docs, and GitHub issues ready for `/implement`.
 **Don't re-interview.** The PRD's decision log answers the "why". You may ask the user only:
 - the PRD's **Open questions** (one at a time, with your recommendation), before step 2;
 - at the two checkpoints below;
+- the tool for `/design review` (step 2), for a React web app;
 - when the PRD and DESIGN.md contradict each other or themselves.
 
 Everything else that's undecided is a technical choice: make it yourself and record it as an ADR.
@@ -38,6 +39,12 @@ shapes, because those go stale.
 **Checkpoint 1:** show the user the module map and the test seams (≤15 lines). Ask whether they match
 their expectations, one question at a time if there's something to discuss. Seams decide where tests
 live, so they need agreement.
+
+**Tool for `/design review`** (the user's visual comments on the running app, local sessions only). React in the browser: ask
+after checkpoint 1, as its own question: "**Agentation** (recommended): you click elements in the running app and paste your
+comments into Claude; adds one dev dependency and a few lines that only run in the dev server. Or **Playwright**: you draw
+boxes on screenshots; adds nothing to the project." Any other web framework: Playwright, without asking; mention it in one
+line. No web UI: none. Record it in the SPEC (Verification Strategy). Details: `.claude/skills/design/references/review-setup.md`.
 
 Record each decision that was hard to make or would surprise a newcomer as an ADR:
 `docs/adr/NNNN-<slug>.md` (Context / Decision / Consequences, ≤20 lines each).

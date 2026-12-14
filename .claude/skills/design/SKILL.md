@@ -1,10 +1,12 @@
 ---
 name: design
-description: Turn docs/PRD.md into an agreed, clickable UI design: explore 2–3 directions as artifacts (a claude.ai Design canvas, or plain HTML), let the user pick and refine one, then commit the design source, a screenshot of every screen and state, and docs/DESIGN.md, and open the "Design" PR. Mandatory between /brainstorm and /scaffold for any project with a UI. "/design #N" does the same for a feature's design sub-issue. Use when the user says "design", "mockup", "prototype the UI".
+description: Turn docs/PRD.md into an agreed, clickable UI design: explore 2–3 directions as artifacts (a claude.ai Design canvas, or plain HTML), let the user pick and refine one, then commit the design source, a screenshot of every screen and state, and docs/DESIGN.md, and open the "Design" PR. Mandatory between /brainstorm and /scaffold for any project with a UI. "/design #N" does the same for a feature's design sub-issue. "/design review" collects the user's visual comments on the running app and changes the code (local sessions only). Use when the user says "design", "mockup", "prototype the UI".
 disable-model-invocation: true
 ---
 
 # Design
+
+**`/design review [screen…]`**: follow [references/review.md](references/review.md) instead of everything below.
 
 Input: `docs/PRD.md` on `main` (project), or design issue `#N` and its parent feature issue (feature).
 Output: one PR with the **agreed design as files in the repo**, so the agents in `/scaffold` and

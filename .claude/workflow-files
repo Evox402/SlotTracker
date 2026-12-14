@@ -20,6 +20,7 @@ scripts/gates.sh
 scripts/integrity.mjs
 scripts/mutate.sh
 scripts/tracker.sh
+scripts/ui-review.sh
 scripts/workflow.sh
 note .claude/risk-paths
 note .claude/protected-paths-project
