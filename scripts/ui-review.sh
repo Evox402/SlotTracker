@@ -20,6 +20,8 @@ answers() { curl -s -o /dev/null --max-time 5 "$1"; }
 # dep NAME: is it in package.json?  major NAME: installed major version, empty if not installed
 dep() { node -e 'const p=JSON.parse(require("fs").readFileSync("package.json"));process.exit({...p.dependencies,...p.devDependencies}[process.argv[1]]?0:1)' "$1" 2>/dev/null; }
 major() { node -p 'JSON.parse(require("fs").readFileSync(`node_modules/${process.argv[1]}/package.json`)).version.split(".")[0]' "$1" 2>/dev/null || true; }
+# Without the page, Playwright CLI would open a hidden one of its own, which then blocks the next start.
+need_page() { PORT=$(cat "$D/port" 2>/dev/null || echo "$PORT"); answers "http://localhost:$PORT" || die "the review page is gone: run start again"; }
 tool() { if dep agentation; then echo agentation; else echo playwright; fi; }
 
 cmd_check() {
@@ -64,6 +66,8 @@ cmd_stop() {
   if [[ -f $D/pid ]]; then
     local p; p=$(cat "$D/pid"); rm -f "$D/pid"
     kill -- "-$p" 2>/dev/null || true # its own process group, see start
+    # A pending wait for comments opens a hidden page when ours closes. It can't be another project's: ours was the only one.
+    sleep 1; npx -y "$PW" show --kill >/dev/null 2>&1 || true
   fi
 }
 
@@ -80,6 +84,7 @@ cmd_start() {
     if [[ $first == 1 ]]; then pw "$S" open --browser=chromium --idle-timeout=0 "$url" >/dev/null; first=0; else pw "$S" tab-new "$url" >/dev/null; fi
     pw "$S" resize "${size%x*}" "${size#*x}" >/dev/null
   done
+  echo "$PORT" >"$D/port"
   set -m; nohup npx -y "$PW" -s="$S" show --port="$PORT" >"$D/server.log" 2>&1 </dev/null & echo $! >"$D/pid"; set +m
   local other
   for _ in $(seq 30); do
@@ -87,7 +92,7 @@ cmd_start() {
     # Playwright CLI has one review page per user, whatever the port.
     other=$(sed -n 's/^Dashboard is running pid=//p' "$D/server.log")
     if [[ -n $other ]]; then
-      cmd_stop; die "another review is open (process $other, in $(readlink "/proc/$other/cwd" 2>/dev/null || echo "another project")): run scripts/ui-review.sh stop there first"
+      cmd_stop; die "another review is open (process $other, in $(readlink "/proc/$other/cwd" 2>/dev/null || echo "another project")): run scripts/ui-review.sh stop there first. If that doesn't help: kill $other"
     fi
     sleep 0.5
   done
@@ -100,7 +105,7 @@ case $c in
   check) cmd_check ;;
   shot) cmd_shot "$@" ;;
   start) cmd_start "$@" ;;
-  wait) pw "$S" show --annotate ;;
+  wait) need_page; pw "$S" show --annotate ;;
   stop) cmd_stop; echo stopped ;;
   *) sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; [[ $c == help ]] ;;
 esac
