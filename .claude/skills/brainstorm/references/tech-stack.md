@@ -16,6 +16,7 @@ Propose these as the recommended answers. Deviate only when a requirement forces
 ## Quality tooling (always; these are the mandatory gates)
 - **Vitest** + Testing Library for unit/integration tests at the agreed seams
 - **Playwright** for end-to-end tests and the `verify-app` skill (at the project's viewports)
+- `/design review` uses **Agentation** (React) or Playwright (everything else). `/scaffold` asks; don't ask here.
 - ESLint + `tsc --noEmit`; `npm run check` = lint + typecheck + tests
 - GitHub Actions CI runs `check`, `build` and `test:e2e` on every PR
 

@@ -74,7 +74,9 @@ DESIGN.md, so every later screen starts from the agreed look.
       and the service worker registers. (Test with `chromium.launchPersistentContext('', { channel: 'chromium' })`:
       Playwright's default headless shell never reports installability errors, so there the check can't
       fail. In cloud sessions with `CHROME_PATH` set, pass it as `executablePath` instead of the channel.)
-- [ ] CLAUDE.md `## Commands` lists dev, check, build, test:e2e and the verify-app skill.
+- [ ] <web UI only> WHEN `scripts/ui-review.sh check` runs after a build THEN it names <Agentation | Playwright, as in the
+      SPEC> and ends with `ready`. (Agentation: set it up per `.claude/skills/design/references/review-setup.md`.)
+- [ ] CLAUDE.md `## Commands` lists dev (with its URL), check, build, test:e2e and the verify-app skill.
 
 ## How to verify
 Create the skill per `.claude/skills/implement/references/verify-app-template.md`, follow it end to end once,

@@ -30,6 +30,7 @@
 ## Verification Strategy
 - Automated gates: `npm run check`, `npm run build`, `npm run test:e2e`, CI.
 - Behavioural proof: <how the implementer drives the app per acceptance criterion via verify-app: viewports, offline, install>.
+- Tool for `/design review` in a terminal: <Agentation | Playwright | none, no web UI>.
 - Project-specific done gates: <copied into docs/agents/project-gates.md>.
 
 ## Deployment

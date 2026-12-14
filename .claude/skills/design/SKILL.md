@@ -1,10 +1,12 @@
 ---
 name: design
-description: Turn docs/PRD.md into an agreed, clickable UI design: explore 2–3 directions as artifacts (a claude.ai Design canvas, or plain HTML), let the user pick and refine one, then commit the design source, a screenshot of every screen and state, and docs/DESIGN.md, and open the "Design" PR. Mandatory between /brainstorm and /scaffold for any project with a UI. "/design #N" does the same for a feature's design sub-issue. Use when the user says "design", "mockup", "prototype the UI".
+description: Turn docs/PRD.md into an agreed, clickable UI design: explore 2–3 directions as artifacts (a claude.ai Design canvas, or plain HTML), let the user pick and refine one, then commit the design source, a screenshot of every screen and state, and docs/DESIGN.md, and open the "Design" PR. Mandatory between /brainstorm and /scaffold for any project with a UI. "/design #N" does the same for a feature's design sub-issue. "/design review" collects the user's visual comments on the running app and changes the code: as an artifact on the web, in the browser pane of the desktop app, with Agentation or Playwright in a terminal. Use when the user says "design", "mockup", "prototype the UI".
 disable-model-invocation: true
 ---
 
 # Design
+
+**`/design review [screen…]`**: follow [references/review.md](references/review.md) instead of everything below.
 
 Input: `docs/PRD.md` on `main` (project), or design issue `#N` and its parent feature issue (feature).
 Output: one PR with the **agreed design as files in the repo**, so the agents in `/scaffold` and
@@ -34,6 +36,15 @@ Use the first that is available in this session:
 Either way: realistic sample data from the PRD domain, no lorem ipsum, touch targets ≥44px, and the
 interactions the stories need actually work in the prototype.
 
+**Visual feedback.** Let the user comment on the design itself, not only in the chat:
+- Canvas or published artifact (web, desktop app, and any terminal that can publish artifacts): the user selects an element, comments and
+  ticks **Send to Claude**; the comment reaches this session. Read the open comments before each round, reply and resolve when done.
+- The user can also change the canvas by hand or with **Ask Claude** in claude.ai. Read its current files before every change and again
+  in step 4, so you never overwrite their edits or commit an old version.
+- HTML that can't be published (terminal only): serve the folder (`python3 -m http.server 5290 -d docs/design/source`) and
+  collect comments with `scripts/ui-review.sh start <url per screen>`, then `wait`, as under "Playwright" in
+  [references/review.md](references/review.md).
+
 ## 1. Read
 
 - Project: `docs/PRD.md`, especially the stories, **UX requirements**, supported devices and decision
@@ -56,7 +67,7 @@ you'll commit; mention them in DESIGN.md in one line each.
 
 Extend the chosen direction to **every screen the MVP stories need**, with every state that can occur
 (first run, empty, loading, error, populated, plus screen-specific ones). Then iterate with the user, **one
-question or change per message**, as in `/brainstorm`. Facts (contrast ratios, touch-target sizes, what a
+question or change per message**, as in `/brainstorm` (comments on the design can come in batches: do them all, then report). Facts (contrast ratios, touch-target sizes, what a
 browser API allows) are your job; taste is the user's.
 
 If the prototype shows that the PRD is wrong or incomplete (a missing story, an impossible flow, a rule
